@@ -1,0 +1,472 @@
+/* E9 prototype: project fields, recruiter rating and comparison.
+   Composed from existing host roles (white sheet, ink contour, 18/24px radii, pink fact, Geist headings). */
+
+/* Candidate form, variant A */
+.project-fields-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.project-fields-optional,
+.synthetic-tag,
+.rating-sum {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 12px;
+  border-radius: 18px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.project-fields-optional {
+  border: 1px solid var(--gui-text);
+  background: white;
+}
+.project-fields-intro {
+  margin: 12px 0 6px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #ffe0f7;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.project-field {
+  margin-top: 20px;
+}
+.project-field-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.project-field .application-help {
+  margin-top: 2px;
+}
+.project-field textarea {
+  min-height: 96px;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.project-field-count {
+  margin-top: 4px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--gui-text-muted);
+}
+.project-field-count[data-limit] {
+  color: var(--gui-error);
+  font-weight: 600;
+}
+
+/* Shared review facts */
+.rating-sum {
+  border: 1px solid var(--gui-text);
+  background: white;
+  font-weight: 600;
+}
+.synthetic-tag {
+  border: 1px dashed var(--gui-text-muted);
+  color: var(--gui-text-muted);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.field-answer {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.field-empty {
+  display: inline-flex;
+  padding: 2px 10px;
+  border: 1px dashed var(--gui-text);
+  border-radius: 18px;
+  background: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+.field-empty-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gui-text-muted);
+}
+.field-dash {
+  color: var(--gui-text-muted);
+  font-size: 18px;
+}
+.rating-scale summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rating-scale dl {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.rating-scale dl > div {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 6px;
+  padding: 5px 0;
+  border-top: 1px solid var(--pp-line, #d8d5d1);
+}
+.rating-scale dt {
+  font-weight: 600;
+}
+.rating-control {
+  margin-top: 12px;
+}
+.rating-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rating-buttons .rating-button {
+  min-width: 36px;
+}
+.rating-button[data-selected] {
+  background: var(--gui-text);
+  color: white;
+  --control-hover-bg: #3a3a3a;
+  --control-hover-text: white;
+}
+.rating-description {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gui-text-muted);
+}
+
+/* Decision panel */
+.decision-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.decision-title {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.decision-label {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.decision-basis {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.decision-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.decision-check [data-slot="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.decision-result {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: #ffe0f7;
+  font-size: 13px;
+}
+.decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Single application, variant C */
+.recruiting-layout.has-scorecard {
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 340px);
+  grid-template-areas: "sheet margin";
+}
+.has-scorecard .recruiting-margin {
+  padding-top: 0;
+}
+.scorecard {
+  margin-bottom: 32px;
+  padding: 20px 22px;
+  border: 1px solid var(--gui-text);
+  border-radius: 24px;
+  background: white;
+}
+.recruiting-margin .scorecard h2 {
+  margin-bottom: 0;
+  font-size: 26px;
+}
+.scorecard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.scorecard-rows li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--pp-line, #d8d5d1);
+  font-size: 13px;
+  font-weight: 600;
+}
+.scorecard-rows .field-empty-note {
+  margin-top: 0;
+  font-weight: 400;
+}
+.scorecard-sum {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--pp-line, #d8d5d1);
+}
+.scorecard .rating-scale {
+  margin-bottom: 10px;
+}
+.project-reading > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--pp-line, #d8d5d1);
+}
+.project-reading > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.project-reading dt {
+  font-size: 13px;
+  color: var(--gui-text-muted);
+}
+.project-reading dd {
+  margin-top: 4px;
+}
+@media (max-width: 1100px) {
+  .recruiting-layout.has-scorecard {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+}
+@media (max-width: 950px) {
+  .recruiting-layout.has-scorecard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "sheet" "margin";
+  }
+  .has-scorecard .recruiting-margin {
+    display: block;
+  }
+  .has-scorecard .record-summary {
+    margin-top: 22px;
+  }
+}
+
+/* Candidate list selection */
+.application-list-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.compare-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.compare-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--gui-text);
+  border-radius: 24px;
+  background: white;
+  font-size: 14px;
+}
+.compare-bar-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Comparison, variant B */
+.compare-page .page-heading {
+  margin-top: 18px;
+}
+.compare-add {
+  min-width: 240px;
+}
+.compare-context {
+  margin-top: -12px;
+  font-size: 13px;
+  color: var(--gui-text-muted);
+}
+.compare-strip,
+.compare-answers,
+.compare-decisions {
+  display: grid;
+  grid-template-columns: repeat(var(--compare-count, 3), minmax(0, 1fr));
+  gap: 16px;
+}
+.compare-strip {
+  margin-top: 24px;
+}
+.compare-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.compare-card h2 {
+  font-size: 26px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.compare-card-meta {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gui-text-muted);
+}
+.compare-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rating-progress {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rating-progress li {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border: 1px solid var(--gui-text);
+  border-radius: 18px;
+  background: white;
+}
+.rating-progress li[data-state="rated"] {
+  background: var(--gui-text);
+  color: white;
+}
+.rating-progress li[data-state="empty"] {
+  border-style: dashed;
+  color: var(--gui-text-muted);
+}
+.compare-profile summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.compare-profile p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.compare-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.compare-remove {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.compare-tabs {
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+.compare-question-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+.compare-question-head h2 {
+  max-width: 34ch;
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+.compare-question-head .compare-context {
+  margin-top: 0;
+}
+.compare-question .rating-scale {
+  max-width: 380px;
+}
+.compare-answers {
+  margin-top: 22px;
+  gap: 0;
+}
+.compare-answers > li {
+  min-width: 0;
+  padding: 0 20px;
+  border-left: 1px solid var(--pp-line, #d8d5d1);
+}
+.compare-answers > li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.compare-answers h3 {
+  margin-bottom: 8px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gui-text-muted);
+}
+.compare-answers .field-answer {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.compare-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 24px;
+}
+.compare-section-title {
+  margin: 40px 0 16px;
+  font-size: 34px;
+}
+@media (max-width: 850px) {
+  .compare-strip,
+  .compare-answers,
+  .compare-decisions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-answers > li {
+    padding: 18px 0;
+    border-top: 1px solid var(--pp-line, #d8d5d1);
+    border-left: 0;
+  }
+  .compare-answers > li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .compare-add {
+    min-width: 0;
+    width: 100%;
+  }
+}

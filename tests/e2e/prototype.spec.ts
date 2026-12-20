@@ -687,6 +687,15 @@ test("homepage surfaces and marketplace action type roles match the shared refer
 test("process sheet keeps notes across keyboard tabs and saves stage history with focus", async ({
   page,
 }) => {
+  // Legacy record without E9 project fields keeps the original stage flow.
+  const legacy = initialState();
+  delete legacy.applications[0].projectFields;
+  await page.goto("/");
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), {
+    key: STORAGE_KEY,
+    raw: JSON.stringify(legacy),
+  });
+  await page.reload();
   await choose(page, "Karolina Wiśniewska");
   await page.goto("/#/app/kandydaci/application-example");
   const note = page.getByLabel("Notatka rekrutacyjna (widoczna pracodawcy)");
@@ -994,4 +1003,110 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
     record.answer,
   );
+});
+
+test("E9: project fields flow from the form to comparison, rating and decision", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  await expect(
+    page.getByText("Rekruter zobaczy te odpowiedzi obok innych kandydatów.", { exact: false }),
+  ).toBeVisible();
+  const project = page.getByLabel("1. O jakim projekcie chcesz opowiedzieć?");
+  await project.fill("Chatbot do obsługi zwrotów dla sklepu z elektroniką, 5 miesięcy.");
+  await expect(page.getByText("64/300 znaków", { exact: true })).toBeVisible();
+  await page.getByLabel("4. Chcesz coś dodać?").fill("x".repeat(320));
+  await expect(page.getByLabel("4. Chcesz coś dodać?")).toHaveValue("x".repeat(300));
+  await page.getByLabel("4. Chcesz coś dodać?").fill("");
+  await page
+    .getByLabel("Dlaczego pasujesz do tej roli?")
+    .fill("Prowadzę produkty z AI w obsłudze klienta od trzech lat.");
+  await page.getByRole("checkbox", { name: "Zatwierdzam treść i przesłanie aplikacji" }).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+
+  await choose(page, "Karolina Wiśniewska");
+  await page.goto("/#/app/kandydaci");
+  const compare = page.getByRole("button", { name: "Porównaj wybranych" });
+  await page.getByRole("checkbox", { name: "Porównaj: Anna Kowalska" }).check();
+  await expect(compare).toBeDisabled();
+  for (const name of ["Julia Zając", "Piotr Kamiński"])
+    await page.getByRole("checkbox", { name: `Porównaj: ${name}` }).check();
+  await expect(page.getByRole("checkbox", { name: "Porównaj: Marek Nowak" })).toBeDisabled();
+  await compare.click();
+
+  await expect(page.getByRole("heading", { name: "Porównanie kandydatów" })).toBeVisible();
+  const strip = page.getByRole("list", { name: "Porównywani kandydaci" });
+  await expect(strip.getByText("Match Score: 88%", { exact: true })).toBeVisible();
+  await expect(strip.getByText("Moje oceny: 0/15", { exact: true })).toHaveCount(3);
+  await page.getByRole("tab", { name: "3. Co się zmieniło" }).click();
+  const answers = page.getByRole("list", { name: "Odpowiedzi na pytanie 3" });
+  await expect(answers.getByText("brak", { exact: true })).toBeVisible();
+  const piotr = (field: number) =>
+    page.getByRole("group", { name: `Ocena pola ${field}: Piotr Kamiński` });
+  await piotr(3).getByRole("button", { name: /^5 — / }).click();
+  await expect(piotr(3).getByRole("button", { name: /^5 — / })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  for (const [tab, field, value] of [
+    ["1. Projekt", 1, 4],
+    ["2. Twój wkład", 2, 5],
+    ["4. Uzupełnienie", 4, 5],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await piotr(field)
+      .getByRole("button", { name: new RegExp(`^${value} — `) })
+      .click();
+  }
+  await expect(strip.getByText("Moje oceny: 14/15 (19/20)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zapytaj/ })).toHaveCount(0);
+
+  const decisions = page.getByRole("list").filter({ has: page.getByText("O co zapytam") });
+  const panel = decisions.getByRole("listitem").filter({ hasText: "Piotr Kamiński" });
+  await panel.getByLabel("O co zapytam na rozmowie").fill("Kto zdecydował o wycofaniu?");
+  await panel.getByRole("checkbox", { name: "Suma moich ocen" }).check();
+  await panel.getByRole("checkbox", { name: "Inny powód" }).check();
+  await panel.getByLabel("Inny powód — własny wpis").fill("Opis porażki z liczbami");
+  await panel.getByRole("button", { name: "Zaproś", exact: true }).click();
+  await expect(panel.getByText("Zaproszono na rozmowę", { exact: true })).toBeVisible();
+  const julia = decisions.getByRole("listitem").filter({ hasText: "Julia Zając" });
+  await julia.getByRole("button", { name: "Odłóż", exact: true }).click();
+  await expect(julia.getByText("Odłożono", { exact: true })).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).include(".compare-page").analyze();
+  expect(accessibility.violations).toEqual([]);
+
+  await page.reload();
+  await page.goto("/#/app/kandydaci/e9-application-piotr");
+  await expect(page.locator(".record-stage")).toHaveText("Zaproszenie na rozmowę");
+  await expect(page.getByRole("tab", { name: "Projekt", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const card = page.getByRole("region", { name: "Karta oceny" });
+  await expect(card.getByText("Moje oceny: 14/15 (19/20)", { exact: true })).toBeVisible();
+  await expect(card.getByLabel("O co zapytam na rozmowie")).toHaveValue(
+    "Kto zdecydował o wycofaniu?",
+  );
+  await expect(page.getByRole("button", { name: "Pierwsza rozmowa odbyta" })).toBeVisible();
+  const stored = await page.evaluate(
+    (key) =>
+      JSON.parse(localStorage.getItem(key)!).applications.find(
+        (a: { id: string }) => a.id === "e9-application-piotr",
+      ).review,
+    STORAGE_KEY,
+  );
+  expect(stored).toMatchObject({
+    decision: "invite",
+    basis: ["rating_sum", "other"],
+    basisOther: "Opis porażki z liczbami",
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/#/app/kandydaci/porownanie?ids=application-example,e9-application-zofia");
+  await expect(page.getByRole("heading", { name: "Porównanie kandydatów" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
 });

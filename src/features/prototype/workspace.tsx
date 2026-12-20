@@ -15,6 +15,10 @@ import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
 import { RecruitingApplication } from "./recruiting-application";
+import { ProjectFieldsSection } from "./project-fields-form";
+import { MAX_COMPARED, compareLink } from "./compare";
+import { emptyProjectFields, type ProjectFields } from "./project-fields";
+import { RatingSum, SyntheticTag } from "./review-panel";
 import { CandidateApplication } from "./candidate-application";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -31,10 +35,11 @@ export function PersonPicker() {
   const [params] = useSearchParams();
   const next = params.get("next");
   const audience = params.get("audience");
+  const personas = state.people.filter((person) => !person.synthetic);
   const people =
     audience === "candidate" || audience === "employer"
-      ? state.people.filter((person) => person.role === audience)
-      : state.people;
+      ? personas.filter((person) => person.role === audience)
+      : personas;
   const safeNext = next && /^\/(?!\/)/.test(next) && !next.startsWith("/auth") ? next : null;
   return (
     <section className="prototype-section max-w-4xl">
@@ -239,6 +244,9 @@ export function ApplyPage() {
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
   const [answer, setAnswer] = useState(draft?.answer ?? "");
+  const [projectFields, setProjectFields] = useState<ProjectFields>(
+    draft?.projectFields ?? emptyProjectFields(),
+  );
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -281,7 +289,19 @@ export function ApplyPage() {
       document.getElementById("application-consent")?.focus();
       return;
     }
-    if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+    // Applications without any project field keep the existing recruiting flow.
+    const filled = Object.values(projectFields).some((value) => value.trim());
+    if (
+      run({
+        type: "submit",
+        jobId: job!.id,
+        notes,
+        generated,
+        answer,
+        projectFields: filled ? projectFields : undefined,
+        consent,
+      })
+    ) {
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -352,6 +372,14 @@ export function ApplyPage() {
                 : `Minimum ${MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: ${answerLength}.`}
             </p>
           </section>
+          <ProjectFieldsSection
+            value={projectFields}
+            disabled={submitted}
+            onChange={(next) => {
+              setProjectFields(next);
+              setConsent(false);
+            }}
+          />
           <div className="application-form-section application-submit">
             <label className="application-consent">
               <Checkbox
@@ -387,7 +415,9 @@ export function ApplyPage() {
                 disabled={submitted}
                 variant="outline"
                 onClick={() => {
-                  if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+                  if (
+                    run({ type: "draft", jobId: job.id, notes, generated, answer, projectFields })
+                  )
                     setMessage("Szkic został zapisany.");
                 }}
               >
@@ -415,6 +445,9 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
   const person = currentPerson(state)!;
   const [query, setQuery] = useState("");
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<string[]>([]);
+  const selectedJob = state.applications.find((x) => x.id === selected[0])?.jobId;
   const applications = state.applications.filter(
     (x) =>
       (employer ? x.companyId === person.companyId : x.candidateId === person.id) &&
@@ -452,15 +485,60 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
                   </p>
                   <p>{stageLabels[a.stage]}</p>
                 </div>
-                <MatchScore score={a.score} />
+                <div className="application-list-facts">
+                  <MatchScore score={a.score} />
+                  {employer && a.review && <RatingSum application={a} />}
+                  {employer && <SyntheticTag application={a} />}
+                </div>
               </div>
               {employer && <p className="mt-4 text-muted-foreground">{a.summary}</p>}
+              {employer && (
+                <label className="compare-pick">
+                  <Checkbox
+                    aria-label={`Porównaj: ${a.candidateName}`}
+                    checked={selected.includes(a.id)}
+                    disabled={
+                      !selected.includes(a.id) &&
+                      (selected.length >= MAX_COMPARED ||
+                        (selectedJob !== undefined && selectedJob !== a.jobId))
+                    }
+                    onCheckedChange={(checked) =>
+                      setSelected((current) =>
+                        checked ? [...current, a.id] : current.filter((id) => id !== a.id),
+                      )
+                    }
+                  />
+                  <span>Porównaj</span>
+                </label>
+              )}
             </article>
           ))
         ) : (
           <Empty>Brak aplikacji spełniających kryteria.</Empty>
         )}
       </div>
+      {employer && selected.length > 0 && (
+        <div className="compare-bar" role="region" aria-label="Porównanie kandydatów">
+          <p>
+            Wybrano {selected.length} z {MAX_COMPARED}.{" "}
+            {selected.length < 2
+              ? "Zaznacz jeszcze co najmniej jedną osobę z tej samej oferty."
+              : "Możesz porównać wybrane osoby."}
+          </p>
+          <div className="compare-bar-actions">
+            <Button variant="outline" size="sm" onClick={() => setSelected([])}>
+              Wyczyść
+            </Button>
+            <Button
+              size="sm"
+              disabled={selected.length < 2}
+              onClick={() => navigate(compareLink(selected))}
+            >
+              Porównaj wybranych
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

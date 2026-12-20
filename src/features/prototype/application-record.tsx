@@ -5,6 +5,8 @@ import { RecordSheet } from "@/components/record-sheet";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
+import { projectFieldCopy, projectFieldKeys } from "./project-fields";
+import { FieldAnswer, SyntheticTag } from "./review-panel";
 
 type RecordEvent = { stage: Stage; at: string; note?: string };
 const dateFormat = new Intl.DateTimeFormat("pl-PL", {
@@ -21,10 +23,20 @@ export function ApplicationRecord({
   statusRef,
   children,
   footer,
+  scorecard,
 }: {
   application: Pick<
     Application,
-    "candidateId" | "candidateName" | "jobTitle" | "stage" | "answer" | "cv" | "score" | "summary"
+    | "candidateId"
+    | "candidateName"
+    | "jobTitle"
+    | "stage"
+    | "answer"
+    | "cv"
+    | "score"
+    | "summary"
+    | "projectFields"
+    | "synthetic"
   >;
   companyName: string;
   audience: "candidate" | "employer";
@@ -32,6 +44,8 @@ export function ApplicationRecord({
   statusRef?: Ref<HTMLSpanElement>;
   children?: ReactNode;
   footer?: ReactNode;
+  /** E9 variant C: the employer's rating card, shown beside the record sheet. */
+  scorecard?: ReactNode;
 }) {
   const candidate = audience === "candidate";
   const title = candidate ? application.jobTitle : application.candidateName;
@@ -56,6 +70,7 @@ export function ApplicationRecord({
             {stageLabels[application.stage]}
           </span>
           <MatchScore score={application.score} />
+          <SyntheticTag application={application} />
           {submitted && (
             <span>
               Złożona:{" "}
@@ -64,10 +79,35 @@ export function ApplicationRecord({
           )}
         </div>
       </header>
-      <div className="recruiting-layout">
+      <div className={scorecard ? "recruiting-layout has-scorecard" : "recruiting-layout"}>
         <RecordSheet
           label={candidate ? "Twoja wysłana aplikacja" : "Materiały kandydata"}
           sections={[
+            ...(application.projectFields
+              ? [
+                  {
+                    value: "project",
+                    label: "Projekt",
+                    content: (
+                      <>
+                        <h3>{candidate ? "Twój projekt" : "Projekt kandydata"}</h3>
+                        <dl className="project-reading">
+                          {projectFieldKeys.map((field) => (
+                            <div key={field}>
+                              <dt>
+                                {projectFieldCopy[field].number}. {projectFieldCopy[field].short}
+                              </dt>
+                              <dd>
+                                <FieldAnswer application={application} field={field} />
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </>
+                    ),
+                  },
+                ]
+              : []),
             {
               value: "answer",
               label: "Odpowiedź",
@@ -98,7 +138,13 @@ export function ApplicationRecord({
         >
           {children}
         </RecordSheet>
-        <aside className="recruiting-margin" aria-label="Historia i podsumowanie">
+        <aside
+          className="recruiting-margin"
+          aria-label={
+            scorecard ? "Karta oceny, historia i podsumowanie" : "Historia i podsumowanie"
+          }
+        >
+          {scorecard}
           <section aria-labelledby="process-heading">
             <h2 id="process-heading">Historia procesu</h2>
             <ProcessTimeline

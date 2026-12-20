@@ -4,6 +4,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApplicationRecord } from "./application-record";
 import { nextStages, stageLabels, type Application } from "./model";
 import { usePrototype } from "./store";
+import { MatchScore } from "./match-score";
+import { projectFieldCopy, projectFieldKeys } from "./project-fields";
+import { DecisionPanel, RatingScale, RatingSelect, RatingSum } from "./review-panel";
 
 export function RecruitingApplication({ application }: { application: Application }) {
   const { state, run } = usePrototype();
@@ -13,6 +16,9 @@ export function RecruitingApplication({ application }: { application: Applicatio
   const pendingFocus = useRef(false);
   const company = state.companies.find((item) => item.id === application.companyId);
   const availableStages = nextStages[application.stage];
+  // E9: before the interview invitation, the scorecard owns the decision for project-field applications.
+  const scorecardDecides =
+    Boolean(application.projectFields) && ["submitted", "reviewed"].includes(application.stage);
 
   useLayoutEffect(() => {
     if (pendingFocus.current) {
@@ -29,8 +35,11 @@ export function RecruitingApplication({ application }: { application: Applicatio
         audience="employer"
         history={application.events}
         statusRef={statusRef}
+        scorecard={application.projectFields && <Scorecard application={application} />}
         footer={
-          availableStages.length > 0 ? (
+          scorecardDecides ? (
+            <p className="record-caption">Oceny i decyzję zapiszesz w karcie oceny.</p>
+          ) : availableStages.length > 0 ? (
             <>
               <p className="record-caption">Notatka zapisze się w historii po zmianie etapu.</p>
               <div className="record-actions">
@@ -58,7 +67,7 @@ export function RecruitingApplication({ application }: { application: Applicatio
           )
         }
       >
-        {availableStages.length > 0 ? (
+        {availableStages.length > 0 && !scorecardDecides ? (
           <>
             <h3>
               <label htmlFor="recruiting-note">Notatka rekrutacyjna</label>
@@ -83,5 +92,41 @@ export function RecruitingApplication({ application }: { application: Applicatio
         {announcement}
       </p>
     </>
+  );
+}
+
+function Scorecard({ application }: { application: Application }) {
+  return (
+    <section className="scorecard" aria-labelledby="scorecard-heading">
+      <div className="scorecard-head">
+        <h2 id="scorecard-heading">Karta oceny</h2>
+        <MatchScore score={application.score} />
+      </div>
+      <ul className="scorecard-rows">
+        {projectFieldKeys.map((field) => {
+          const empty = !application.projectFields?.[field].trim();
+          return (
+            <li key={field}>
+              <span>
+                {projectFieldCopy[field].number}. {projectFieldCopy[field].short}
+              </span>
+              {empty ? (
+                <span className="field-empty-note">
+                  {field === "extra" ? "puste — nie liczy się" : "brak — liczy się jako 0"}
+                </span>
+              ) : (
+                <RatingSelect application={application} field={field} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="scorecard-sum">
+        <RatingSum application={application} />
+      </p>
+      <RatingScale />
+      {application.projectFields?.extra.trim() && <RatingScale field="extra" />}
+      <DecisionPanel application={application} />
+    </section>
   );
 }

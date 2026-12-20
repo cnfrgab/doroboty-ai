@@ -1,6 +1,8 @@
 import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
+import e9Synthetic from "./data/e9-synthetic.json" with { type: "json" };
+import { PROJECT_FIELD_MAX, basisKeys, decisionKeys, type Decision } from "./project-fields";
 import type { JobWithCompany } from "@/features/jobs/types";
 
 const id = z
@@ -11,6 +13,30 @@ const id = z
 const shortText = z.string().trim().min(1).max(200);
 const text = z.string().trim().max(12000);
 export const MIN_APPLICATION_ANSWER_LENGTH = 20;
+const projectFieldText = z.string().trim().max(PROJECT_FIELD_MAX);
+export const projectFieldsSchema = z.object({
+  project: projectFieldText,
+  contribution: projectFieldText,
+  change: projectFieldText,
+  extra: projectFieldText,
+});
+const rating = z.number().int().min(1).max(5);
+export const ratingsSchema = z.object({
+  project: rating.optional(),
+  contribution: rating.optional(),
+  change: rating.optional(),
+  extra: rating.optional(),
+});
+export const REVIEW_NOTE_MAX = 2000;
+export const BASIS_OTHER_MAX = 300;
+export const reviewSchema = z.object({
+  ratings: ratingsSchema,
+  note: z.string().max(REVIEW_NOTE_MAX),
+  basis: z.array(z.enum(basisKeys)).max(basisKeys.length),
+  basisOther: z.string().trim().max(BASIS_OTHER_MAX),
+  decision: z.enum(decisionKeys).optional(),
+  decidedAt: z.iso.datetime().optional(),
+});
 const companySchema = z.object({
   id,
   slug: id,
@@ -72,6 +98,7 @@ const personSchema = profileSchema.extend({
   cv: text,
   exampleScore: z.number().int().min(0).max(100),
   exampleSummary: text,
+  synthetic: z.boolean().optional(),
 });
 export const stages = [
   "submitted",
@@ -122,6 +149,9 @@ const applicationSchema = z.object({
     .array(z.object({ stage: z.enum(stages), at: z.iso.datetime(), note: text }))
     .min(1)
     .max(30),
+  projectFields: projectFieldsSchema.optional(),
+  review: reviewSchema.optional(),
+  synthetic: z.boolean().optional(),
 });
 const draftSchema = z.object({
   candidateId: id,
@@ -129,6 +159,7 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
+  projectFields: projectFieldsSchema.optional(),
 });
 export const stateSchema = z
   .object({
@@ -197,21 +228,33 @@ export const stateSchema = z
 export type State = z.infer<typeof stateSchema>;
 export type Person = State["people"][number];
 export type Application = State["applications"][number];
+export type Review = z.infer<typeof reviewSchema>;
+type ReviewUpdate = Partial<Pick<Review, "ratings" | "note" | "basis" | "basisOther">>;
 export type Action =
   | { type: "select_person"; id: string | null }
   | { type: "profile"; value: z.infer<typeof profileSchema> }
   | { type: "toggle_saved"; jobId: string }
-  | { type: "draft"; jobId: string; notes: string; generated: string; answer: string }
+  | {
+      type: "draft";
+      jobId: string;
+      notes: string;
+      generated: string;
+      answer: string;
+      projectFields?: z.input<typeof projectFieldsSchema>;
+    }
   | {
       type: "submit";
       jobId: string;
       notes: string;
       generated: string;
       answer: string;
+      projectFields?: z.input<typeof projectFieldsSchema>;
       consent: boolean;
     }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
   | { type: "withdraw"; applicationId: string }
+  | ({ type: "review"; applicationId: string } & ReviewUpdate)
+  | ({ type: "decide"; applicationId: string; decision: Decision } & ReviewUpdate)
   | { type: "publish"; job: z.infer<typeof jobSchema> }
   | { type: "company"; name: string; description: string };
 
@@ -220,7 +263,7 @@ export function initialState(): State {
     version: 1,
     activePersonId: null,
     ...marketplace,
-    people,
+    people: [...people, ...e9Synthetic.people],
     applications: [],
     saved: [],
     drafts: [],
@@ -243,7 +286,9 @@ export function initialState(): State {
     summary: bob.exampleSummary,
     stage: "submitted",
     events: [{ stage: "submitted", at: "2026-11-02T09:00:00.000Z", note: "" }],
+    projectFields: e9Synthetic.existingApplicationFields["application-example"],
   });
+  state.applications.push(...stateSchema.shape.applications.parse(e9Synthetic.applications));
   return stateSchema.parse(state);
 }
 export function publishedJobs(state: State): JobWithCompany[] {
@@ -308,6 +353,7 @@ export function transition(
         candidateName: p.name,
         cv: p.cv,
         answer: action.answer,
+        ...(action.projectFields ? { projectFields: action.projectFields } : {}),
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
         score: p.exampleScore,
@@ -335,6 +381,38 @@ export function transition(
     }
     application.stage = stage;
     application.events.push({ stage, at: now, note: action.type === "stage" ? action.note : "" });
+  } else if (action.type === "review" || action.type === "decide") {
+    const p = employer();
+    const application = s.applications.find((x) => x.id === action.applicationId);
+    if (!application || application.companyId !== p.companyId)
+      return fail("Nie znaleziono aplikacji.");
+    const current = application.review ?? { ratings: {}, note: "", basis: [], basisOther: "" };
+    const next: Review = {
+      ...current,
+      ...(action.ratings ? { ratings: action.ratings } : {}),
+      ...(action.note !== undefined ? { note: action.note } : {}),
+      ...(action.basis ? { basis: action.basis } : {}),
+      ...(action.basisOther !== undefined ? { basisOther: action.basisOther } : {}),
+    };
+    if (action.type === "decide") {
+      const path: Record<Decision, Stage[]> = {
+        invite:
+          application.stage === "submitted"
+            ? ["reviewed", "interview_invited"]
+            : ["interview_invited"],
+        hold: application.stage === "submitted" ? ["reviewed"] : [],
+        reject: ["rejected"],
+      };
+      if (!["submitted", "reviewed"].includes(application.stage))
+        fail("Decyzja z oceny jest dostępna przed zaproszeniem na rozmowę.");
+      for (const stage of path[action.decision]) {
+        application.stage = stage;
+        application.events.push({ stage, at: now, note: "" });
+      }
+      next.decision = action.decision;
+      next.decidedAt = now;
+    }
+    application.review = reviewSchema.parse(next);
   } else if (action.type === "publish") {
     const p = employer();
     const job = jobSchema.parse(action.job);

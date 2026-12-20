@@ -1,0 +1,264 @@
+{
+  "_meta": {
+    "purpose": "E9 prototype (I6 project fields + I7 recruiter rating). Synthetic data only: every person and application below is fictional and marked synthetic: true.",
+    "job": "AI Product Manager (BrightLabs, job id 20000000-0000-4000-8000-000000000001)",
+    "deliberateCases": {
+      "lowerScoreMoreConcrete": "e9-application-piotr (61%) vs e9-application-julia (88%, generic fields)",
+      "emptyField": "application-example (Marek Nowak, field 3 empty), e9-application-zofia (field 2 empty), e9-application-natalia (all fields empty)",
+      "failureOrWithdrawal": "e9-application-aleksandra (project abandoned after tests), e9-application-piotr (automatic routing withdrawn)",
+      "valuableField4": "e9-application-kamil (confidential work explained, public material linked)"
+    }
+  },
+  "existingApplicationFields": {
+    "application-example": {
+      "project": "Automatyzacja obsługi zgłoszeń w firmie B2B (SaaS dla biur rachunkowych), ok. 6 miesięcy.",
+      "contribution": "Prowadziłem badania z 8 użytkownikami i zdecydowałem, że zaczynamy od zgłoszeń o fakturach, bo było ich najwięcej. Integrację zrobił zespół backendu.",
+      "change": "",
+      "extra": ""
+    }
+  },
+  "people": [
+    {
+      "id": "e9-candidate-julia",
+      "role": "candidate",
+      "name": "Julia Zając",
+      "headline": "Senior Product Manager · SaaS",
+      "bio": "Dane syntetyczne E9. Product managerka z doświadczeniem w produktach SaaS.",
+      "location": "Warszawa",
+      "cv": "Dane syntetyczne E9.\nJulia Zając — Senior Product Manager\n2019–2026: produkty SaaS dla HR i finansów, zespoły 6–15 osób.\nCertyfikaty: PSPO I, kurs AI for Business.",
+      "exampleScore": 88,
+      "exampleSummary": "Bogate doświadczenie produktowe i dobre dopasowanie słów kluczowych do oferty.",
+      "synthetic": true
+    },
+    {
+      "id": "e9-candidate-piotr",
+      "role": "candidate",
+      "name": "Piotr Kamiński",
+      "headline": "Product Owner · logistyka",
+      "bio": "Dane syntetyczne E9. Product Owner w firmie logistycznej, pilotaże AI w obsłudze klienta.",
+      "location": "Łódź",
+      "cv": "Dane syntetyczne E9.\nPiotr Kamiński — Product Owner\n2021–2026: systemy obsługi reklamacji w logistyce.\n2018–2021: analityk biznesowy.",
+      "exampleScore": 61,
+      "exampleSummary": "Mniej lat w roli PM, doświadczenie w operacjach i pilotażach AI.",
+      "synthetic": true
+    },
+    {
+      "id": "e9-candidate-aleksandra",
+      "role": "candidate",
+      "name": "Aleksandra Wróbel",
+      "headline": "Product Manager · edukacja online",
+      "bio": "Dane syntetyczne E9. Product managerka w platformie kursów online.",
+      "location": "Kraków",
+      "cv": "Dane syntetyczne E9.\nAleksandra Wróbel — Product Manager\n2020–2026: platforma kursów online, zespół 7 osób.\nWcześniej: UX researcherka.",
+      "exampleScore": 67,
+      "exampleSummary": "Doświadczenie w badaniach z użytkownikami i produktach edukacyjnych.",
+      "synthetic": true
+    },
+    {
+      "id": "e9-candidate-kamil",
+      "role": "candidate",
+      "name": "Kamil Dąbrowski",
+      "headline": "Product Manager · bankowość",
+      "bio": "Dane syntetyczne E9. Product manager w banku, projekty objęte poufnością.",
+      "location": "Warszawa",
+      "cv": "Dane syntetyczne E9.\nKamil Dąbrowski — Product Manager\n2019–2026: bankowość detaliczna, procesy kredytowe.\nPublikacje: wystąpienie konferencyjne o asystentach dla doradców.",
+      "exampleScore": 79,
+      "exampleSummary": "Doświadczenie w regulowanym środowisku, produkty dla doradców klienta.",
+      "synthetic": true
+    },
+    {
+      "id": "e9-candidate-natalia",
+      "role": "candidate",
+      "name": "Natalia Lis",
+      "headline": "Product Analyst · e-commerce",
+      "bio": "Dane syntetyczne E9. Analityczka produktu w sklepie internetowym.",
+      "location": "Gdańsk",
+      "cv": "Dane syntetyczne E9.\nNatalia Lis — Product Analyst\n2022–2026: analityka lejka zakupowego, testy A/B.",
+      "exampleScore": 74,
+      "exampleSummary": "Silne kompetencje analityczne, mniej doświadczenia w prowadzeniu produktu.",
+      "synthetic": true
+    },
+    {
+      "id": "e9-candidate-bartosz",
+      "role": "candidate",
+      "name": "Bartosz Mazur",
+      "headline": "Product Manager · HR tech",
+      "bio": "Dane syntetyczne E9. Product manager w narzędziach dla działów HR.",
+      "location": "Wrocław",
+      "cv": "Dane syntetyczne E9.\nBartosz Mazur — Product Manager\n2020–2026: system rekrutacyjny dla średnich firm.",
+      "exampleScore": 83,
+      "exampleSummary": "Doświadczenie w HR tech i produktach dla rekruterów.",
+      "synthetic": true
+    },
+    {
+      "id": "e9-candidate-zofia",
+      "role": "candidate",
+      "name": "Zofia Krawczyk",
+      "headline": "Specjalistka ds. operacji · ubezpieczenia",
+      "bio": "Dane syntetyczne E9. Specjalistka operacyjna przechodząca do roli produktowej.",
+      "location": "Poznań",
+      "cv": "Dane syntetyczne E9.\nZofia Krawczyk — Specjalistka ds. operacji\n2019–2026: likwidacja szkód, koordynacja usprawnień procesu.",
+      "exampleScore": 58,
+      "exampleSummary": "Zmiana ścieżki zawodowej, doświadczenie operacyjne zamiast produktowego.",
+      "synthetic": true
+    }
+  ],
+  "applications": [
+    {
+      "id": "e9-application-julia",
+      "candidateId": "e9-candidate-julia",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Julia Zając",
+      "cv": "Dane syntetyczne E9.\nJulia Zając — Senior Product Manager\n2019–2026: produkty SaaS dla HR i finansów, zespoły 6–15 osób.\nCertyfikaty: PSPO I, kurs AI for Business.",
+      "answer": "Mam szerokie doświadczenie w zarządzaniu produktem i wdrażaniu rozwiązań AI. Jestem zorientowana na wyniki i dobrze współpracuję z interesariuszami.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 88,
+      "summary": "Bogate doświadczenie produktowe i dobre dopasowanie słów kluczowych do oferty.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-14T09:20:00.000Z", "note": "" }],
+      "projectFields": {
+        "project": "Projekt wdrożenia AI w firmie. Duży, ważny projekt dla wielu interesariuszy, trwał około roku.",
+        "contribution": "Odpowiadałam za całość, współpracowałam z zespołem i interesariuszami, dbałam o komunikację i priorytety.",
+        "change": "Użytkownicy byli bardzo zadowoleni, a procesy stały się bardziej efektywne.",
+        "extra": ""
+      },
+      "synthetic": true
+    },
+    {
+      "id": "e9-application-piotr",
+      "candidateId": "e9-candidate-piotr",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Piotr Kamiński",
+      "cv": "Dane syntetyczne E9.\nPiotr Kamiński — Product Owner\n2021–2026: systemy obsługi reklamacji w logistyce.\n2018–2021: analityk biznesowy.",
+      "answer": "Prowadziłem pilotaż AI w obsłudze reklamacji i wiem, kiedy automat pomaga, a kiedy szkodzi. Chcę robić to samo na większą skalę.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 61,
+      "summary": "Mniej lat w roli PM, doświadczenie w operacjach i pilotażach AI.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-14T11:05:00.000Z", "note": "" }],
+      "projectFields": {
+        "project": "Asystent AI do klasyfikacji reklamacji dla działu obsługi klienta sieci sklepów (12 konsultantów). Pilotaż trwał 4 miesiące.",
+        "contribution": "Sam ustaliłem kryteria oceny pilota i zdecydowałem o wyłączeniu automatycznej klasyfikacji po 6 tygodniach. Model trenował zespół danych, ja prowadziłem testy z konsultantami.",
+        "change": "Czas przypisania zgłoszenia spadł z 9 do 4 minut, ale 18% trafiało do złej kolejki. Liczyliśmy to na próbie 400 zgłoszeń, więc wróciliśmy do podpowiedzi dla konsultanta zamiast automatu.",
+        "extra": "Raport z pilotażu jest poufny, ale mogę pokazać zanonimizowany arkusz z kryteriami oceny."
+      },
+      "synthetic": true
+    },
+    {
+      "id": "e9-application-aleksandra",
+      "candidateId": "e9-candidate-aleksandra",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Aleksandra Wróbel",
+      "cv": "Dane syntetyczne E9.\nAleksandra Wróbel — Product Manager\n2020–2026: platforma kursów online, zespół 7 osób.\nWcześniej: UX researcherka.",
+      "answer": "Łączę badania z użytkownikami z decyzjami produktowymi. W ostatnim roku testowałam funkcje AI dla kursantów i wiem, jak szybko sprawdzać pomysły.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 67,
+      "summary": "Doświadczenie w badaniach z użytkownikami i produktach edukacyjnych.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-15T08:40:00.000Z", "note": "" }],
+      "projectFields": {
+        "project": "Automatyczne podsumowania lekcji wideo dla kursantów platformy edukacyjnej. Projekt trwał 3 miesiące i nie wszedł do produktu.",
+        "contribution": "Zaproponowałam test na 2 kursach i sama przeprowadziłam 10 wywiadów z kursantami. Prototyp zbudował jeden programista, ja pisałam scenariusze testu.",
+        "change": "Kursanci czytali podsumowania, ale rzadziej oglądali lekcje do końca, a wyniki testów końcowych spadły. Porównaliśmy dwie grupy po 120 osób i wycofaliśmy funkcję.",
+        "extra": ""
+      },
+      "synthetic": true
+    },
+    {
+      "id": "e9-application-kamil",
+      "candidateId": "e9-candidate-kamil",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Kamil Dąbrowski",
+      "cv": "Dane syntetyczne E9.\nKamil Dąbrowski — Product Manager\n2019–2026: bankowość detaliczna, procesy kredytowe.\nPublikacje: wystąpienie konferencyjne o asystentach dla doradców.",
+      "answer": "Prowadzę produkty dla doradców w banku, w tym asystenta opartego na modelu językowym. Znam ograniczenia pracy z AI w regulowanym środowisku.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 79,
+      "summary": "Doświadczenie w regulowanym środowisku, produkty dla doradców klienta.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-15T13:15:00.000Z", "note": "" }],
+      "projectFields": {
+        "project": "Asystent dla doradców kredytowych, który podpowiada brakujące dokumenty klienta. Wdrożenie w 40 oddziałach, ok. 8 miesięcy.",
+        "contribution": "Sam zdecydowałem, że asystent tylko podpowiada, a nie wysyła próśb do klienta. Zespół prawny ustalił zakres danych, a dostawca modelu przygotował integrację.",
+        "change": "Doradcy rzadziej wracają do klienta po dokumenty. Wiemy to z raportu oddziałów, ale nie mogę podać liczb.",
+        "extra": "Liczb nie mogę pokazać przez tajemnicę bankową. Ten sam projekt opisałem publicznie na konferencji: nagranie i slajdy z metodą pomiaru są w linku w moim CV."
+      },
+      "synthetic": true
+    },
+    {
+      "id": "e9-application-natalia",
+      "candidateId": "e9-candidate-natalia",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Natalia Lis",
+      "cv": "Dane syntetyczne E9.\nNatalia Lis — Product Analyst\n2022–2026: analityka lejka zakupowego, testy A/B.",
+      "answer": "Na co dzień analizuję zachowania klientów i przygotowuję testy A/B. Chcę przejść do roli, w której sama decyduję o kierunku produktu.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 74,
+      "summary": "Silne kompetencje analityczne, mniej doświadczenia w prowadzeniu produktu.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-16T10:00:00.000Z", "note": "" }],
+      "projectFields": { "project": "", "contribution": "", "change": "", "extra": "" },
+      "synthetic": true
+    },
+    {
+      "id": "e9-application-bartosz",
+      "candidateId": "e9-candidate-bartosz",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Bartosz Mazur",
+      "cv": "Dane syntetyczne E9.\nBartosz Mazur — Product Manager\n2020–2026: system rekrutacyjny dla średnich firm.",
+      "answer": "Buduję narzędzia dla rekruterów od pięciu lat. Wprowadziłem do produktu pierwsze funkcje AI i rozumiem potrzeby zespołów HR.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 83,
+      "summary": "Doświadczenie w HR tech i produktach dla rekruterów.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-16T15:30:00.000Z", "note": "" }],
+      "projectFields": {
+        "project": "Automatyczne streszczenia CV w systemie rekrutacyjnym dla średnich firm, ok. 4 miesiące.",
+        "contribution": "Napisałem wymagania i ustaliłem z rekruterami, które informacje mają być w streszczeniu. Model i integrację zrobił zespół inżynierów.",
+        "change": "Rekruterzy szybciej przeglądają zgłoszenia, mówili o tym na spotkaniach z klientami.",
+        "extra": "Projekt był ważny dla firmy i dobrze go oceniono."
+      },
+      "synthetic": true
+    },
+    {
+      "id": "e9-application-zofia",
+      "candidateId": "e9-candidate-zofia",
+      "jobId": "20000000-0000-4000-8000-000000000001",
+      "companyId": "10000000-0000-4000-8000-000000000001",
+      "jobTitle": "AI Product Manager",
+      "candidateName": "Zofia Krawczyk",
+      "cv": "Dane syntetyczne E9.\nZofia Krawczyk — Specjalistka ds. operacji\n2019–2026: likwidacja szkód, koordynacja usprawnień procesu.",
+      "answer": "Znam proces likwidacji szkód od środka i koordynowałam jego usprawnienia. Chcę przejść do roli produktowej przy narzędziach AI.",
+      "sourceNotes": "",
+      "generatedAnswer": "",
+      "score": 58,
+      "summary": "Zmiana ścieżki zawodowej, doświadczenie operacyjne zamiast produktowego.",
+      "stage": "submitted",
+      "events": [{ "stage": "submitted", "at": "2026-12-17T09:10:00.000Z", "note": "" }],
+      "projectFields": {
+        "project": "Wstępna ocena zdjęć szkód samochodowych przez model AI w dziale likwidacji (15 likwidatorów), pół roku.",
+        "contribution": "",
+        "change": "Likwidatorzy zamykają proste szkody w 2 dni zamiast 5. Co tydzień porównywałam czas zamknięcia spraw z modelem i bez niego w raporcie działu.",
+        "extra": ""
+      },
+      "synthetic": true
+    }
+  ]
+}

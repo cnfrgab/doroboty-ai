@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E9 — makiety ekranów (do wyboru)</title>
+<style>
+@font-face {
+  font-family: "Geist Serif";
+  src: url("../design-system/agent-kit/assets/fonts/GeistSerif-Regular.woff2") format("woff2");
+  font-weight: 400;
+}
+:root {
+  --paper: #f4f4f0; --ink: #181818; --muted: #5e5a5c; --line: #d8d5d1;
+  --pink: #ff90e8; --pink-soft: #ffe0f7; --link: #181818;
+  --red: #ff6b79; --orange: #ffb15c; --yellow: #ffe45b; --green: #00c853;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 Arial, Helvetica, system-ui, sans-serif; }
+h1, h2, h3, h4 { font-family: "Geist Serif", Georgia, serif; font-weight: 400; margin: 0; letter-spacing: -0.02em; }
+h1 { font-size: 52px; line-height: 1.05; }
+h2 { font-size: 34px; line-height: 1.15; }
+h3 { font-size: 26px; line-height: 1.2; }
+h4 { font-size: 20px; line-height: 1.25; }
+p { margin: 0; }
+button, select, input, textarea { font: inherit; color: inherit; }
+
+/* ---------- picker ---------- */
+.picker { position: sticky; top: 0; z-index: 10; background: var(--ink); color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+.picker strong { font-family: "Geist Serif", Georgia, serif; font-weight: 400; font-size: 20px; margin-right: 8px; }
+.picker .group { display: flex; gap: 6px; align-items: center; }
+.picker .group span { font-size: 12px; opacity: .7; margin-right: 4px; }
+.picker button { border: 1px solid #fff; background: transparent; color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.picker button[aria-pressed="true"] { background: var(--pink); color: var(--ink); border-color: var(--pink); }
+.variant-intro { max-width: 1180px; margin: 22px auto 0; padding: 14px 20px; background: var(--pink-soft); border: 1px solid var(--ink); border-radius: 18px; font-size: 14px; }
+.variant-intro b { font-weight: 600; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ---------- app chrome ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 18px 40px; border-bottom: 1px solid var(--ink); background: var(--paper); }
+.brand { display: flex; align-items: center; gap: 10px; font-family: "Geist Serif", Georgia, serif; font-size: 28px; }
+.brand i { width: 34px; height: 34px; border-radius: 50%; background: var(--pink); display: inline-block; }
+.topnav { display: flex; gap: 18px; font-size: 13px; align-items: center; }
+.topnav .btn { font-size: 13px; }
+.workspace { display: grid; grid-template-columns: 240px 1fr; min-height: 900px; }
+.sidebar { border-right: 1px solid var(--ink); padding: 22px 18px; display: grid; align-content: start; gap: 6px; }
+.sidebar .who { display: flex; gap: 10px; align-items: center; padding: 14px 0; margin: 10px 0 16px; border-block: 1px solid var(--ink); font-size: 13px; }
+.sidebar .who b { width: 30px; height: 30px; border: 1px solid var(--ink); border-radius: 8px; display: grid; place-items: center; background: #fff; }
+.sidebar .nav { padding: 9px 14px; border-radius: 999px; font-size: 14px; color: var(--muted); }
+.sidebar .nav.on { background: var(--ink); color: #fff; }
+.main { padding: 34px 40px 80px; min-width: 0; }
+.main.narrow { max-width: 1240px; margin: 0 auto; padding: 34px 40px 80px; }
+.crumb { font-size: 13px; display: flex; gap: 8px; align-items: center; margin-bottom: 26px; }
+.crumb a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+.sheet { background: #fff; border: 1px solid var(--ink); border-radius: 24px; padding: 24px 28px; min-width: 0; }
+.panel { background: #fff; border: 1px solid var(--ink); border-radius: 24px; padding: 20px 24px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.xs { font-size: 12px; }
+.section { border-top: 1px solid var(--line); padding-block: 24px; }
+.section:first-of-type { border-top: 0; }
+.field-label { font-weight: 600; font-size: 15px; display: block; }
+.hint { font-size: 13px; color: var(--muted); margin-top: 2px; }
+textarea { width: 100%; min-height: 96px; border: 1px solid var(--ink); border-radius: 18px; padding: 12px 16px; background: #fff; resize: vertical; margin-top: 8px; line-height: 1.6; }
+input[type=text] { width: 100%; border: 1px solid var(--ink); border-radius: 999px; padding: 8px 14px; background: #fff; }
+select { border: 1px solid var(--ink); border-radius: 999px; padding: 5px 30px 5px 12px; background: #fff; font-size: 13px; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+.counter { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
+.counter.warn { color: #b3261e; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 18px; border: 1px solid var(--ink); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--pink); }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.sm { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+.btn.ghost { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 4px; font-weight: 400; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.between { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ms { display: inline-flex; padding: 3px 12px; border-radius: 18px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ms.g { background: var(--green); } .ms.y { background: var(--yellow); } .ms.o { background: var(--orange); } .ms.r { background: var(--red); }
+.pill { display: inline-flex; padding: 3px 12px; border-radius: 18px; font-size: 13px; background: var(--pink-soft); white-space: nowrap; }
+.pill.out { background: #fff; border: 1px solid var(--ink); }
+.sum { display: inline-flex; padding: 3px 12px; border-radius: 18px; font-size: 13px; font-weight: 600; border: 1px solid var(--ink); background: #fff; white-space: nowrap; }
+.synth { font-size: 11px; letter-spacing: .02em; text-transform: uppercase; border: 1px dashed var(--muted); color: var(--muted); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.brak { display: inline-flex; padding: 2px 10px; border-radius: 18px; background: #fff; border: 1px dashed var(--ink); font-size: 12px; font-weight: 600; text-transform: lowercase; }
+.dash { color: var(--muted); font-size: 18px; }
+.num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--ink); font-size: 12px; font-weight: 600; flex: none; }
+.tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.tab { padding: 8px 14px 14px; font-size: 14px; color: var(--muted); position: relative; font-weight: 600; }
+.tab.on { color: var(--ink); }
+.tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--ink); }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.check i { width: 18px; height: 18px; border: 1px solid var(--ink); border-radius: 5px; background: #fff; flex: none; margin-top: 1px; display: grid; place-items: center; font-style: normal; font-size: 12px; }
+.check i.on { background: var(--ink); color: #fff; }
+details summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.scale { font-size: 13px; border-collapse: collapse; width: 100%; }
+.scale td { padding: 4px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.scale td:first-child { font-weight: 600; width: 28px; }
+.note { font-size: 12px; color: var(--muted); }
+.callout { border: 1px dashed var(--ink); border-radius: 14px; padding: 8px 12px; font-size: 12px; background: #fffdf6; }
+
+/* ---------- candidate form ---------- */
+.apply-layout { display: grid; grid-template-columns: 380px 1fr; gap: 26px; align-items: start; }
+.offer-mini h3 { margin: 14px 0 8px; }
+.offer-mini .fact { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--line); }
+.salary { display: inline-flex; background: var(--pink-soft); border-radius: 18px; padding: 3px 12px; font-weight: 600; font-size: 18px; margin-top: 8px; }
+.intro-box { background: var(--pink-soft); border-radius: 18px; padding: 12px 16px; font-size: 14px; margin: 12px 0 6px; }
+.stepper { display: flex; gap: 6px; margin: 16px 0 20px; }
+.stepper span { flex: 1; height: 6px; border-radius: 999px; background: var(--line); }
+.stepper span.on { background: var(--ink); }
+.stepper span.skip { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px); }
+.stepchips { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.card-field { border: 1px solid var(--ink); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+.card-field.open { background: #fff; }
+.card-field.closed { background: var(--paper); }
+.split { display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: start; }
+.preview-card { border: 1px solid var(--ink); border-radius: 18px; padding: 14px 16px; background: var(--paper); font-size: 13px; position: sticky; top: 80px; }
+.preview-card dt { font-weight: 600; margin-top: 10px; }
+.preview-card dd { margin: 2px 0 0; }
+
+/* ---------- record ---------- */
+.record-head h1 { font-size: 60px; }
+.meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; margin-top: 14px; }
+.rec-layout { display: grid; grid-template-columns: 230px 1fr; gap: 30px; margin-top: 30px; align-items: start; }
+.rec-layout.right { grid-template-columns: 1fr 330px; }
+.margin h3 { margin-bottom: 12px; }
+.timeline { font-size: 13px; }
+.timeline li { margin-bottom: 8px; }
+.qa { border-top: 1px solid var(--line); padding: 18px 0; }
+.qa:first-child { border-top: 0; padding-top: 0; }
+.qa .q { display: flex; gap: 10px; align-items: center; }
+.qa .q h4 { font-size: 20px; }
+.qa .a { margin: 8px 0 0 34px; }
+.qa .rate { margin: 10px 0 0 34px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.seg b { padding: 3px 11px; font-size: 13px; border-left: 1px solid var(--ink); font-weight: 600; cursor: pointer; background: #fff; }
+.seg b:first-child { border-left: 0; }
+.seg b.on { background: var(--ink); color: #fff; }
+.scorecard { position: sticky; top: 80px; }
+.scorecard .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.bigsum { font-family: "Geist Serif", Georgia, serif; font-size: 40px; line-height: 1; }
+
+/* ---------- comparison A ---------- */
+.cmp-grid { display: grid; grid-template-columns: 170px repeat(3, minmax(250px, 1fr)) 120px; border: 1px solid var(--ink); border-radius: 24px; background: #fff; overflow: hidden; }
+.cmp-grid > div { padding: 14px 16px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); min-width: 0; font-size: 14px; }
+.cmp-grid > .rowlab { border-left: 0; background: var(--paper); font-size: 13px; font-weight: 600; position: sticky; left: 0; }
+.cmp-grid > .h { border-top: 0; }
+.cmp-grid .add { display: grid; place-items: center; text-align: center; background: var(--paper); }
+.colhead h4 { font-size: 22px; }
+.colhead .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ratebox { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+
+/* ---------- comparison B ---------- */
+.summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.summary-strip .panel { padding: 16px 18px; }
+.fieldtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 26px 0 16px; }
+.fieldtabs .btn { font-weight: 600; }
+.fieldtabs .btn.on { background: var(--ink); color: #fff; }
+.question { background: #fff; border: 1px solid var(--ink); border-radius: 24px; padding: 22px 26px; }
+.answers3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 16px; }
+.answers3 > div { padding: 0 20px; border-left: 1px solid var(--line); }
+.answers3 > div:first-child { padding-left: 0; border-left: 0; }
+.mini-row { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; margin-top: 8px; }
+.mini-row span { border: 1px solid var(--ink); border-radius: 999px; padding: 1px 8px; }
+.mini-row span.done { background: var(--ink); color: #fff; }
+.decide3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+
+/* ---------- comparison C ---------- */
+.heat { border: 1px solid var(--ink); border-radius: 24px; background: #fff; overflow-x: auto; }
+.heat table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.heat th, .heat td { padding: 10px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.heat td:first-child { min-width: 150px; }
+.heat thead th { border-top: 0; background: var(--paper); font-weight: 600; }
+.heat td.cell { cursor: pointer; }
+.heat td.cell.sel { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 12px; }
+.chip { display: inline-grid; place-items: center; min-width: 30px; height: 26px; border-radius: 8px; font-weight: 600; border: 1px solid var(--ink); padding: 0 6px; }
+.chip.c5 { background: var(--ink); color: #fff; } .chip.c4 { background: #4a4648; color: #fff; } .chip.c3 { background: #a8a3a5; }
+.chip.c1 { background: #ece9e6; } .chip.c0 { background: #fff; border-style: dashed; } .chip.cn { background: #fff; color: var(--muted); border-color: var(--line); }
+.cell .snip { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader { display: grid; grid-template-columns: 1fr 340px; gap: 22px; margin-top: 22px; align-items: start; }
+
+.legend { max-width: 1180px; margin: 30px auto 60px; padding: 0 20px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<nav class="picker" aria-label="Wybór makiety">
+  <strong>E9 · makiety</strong>
+  <div class="group"><span>Formularz kandydata</span>
+    <button data-s="f1">A</button><button data-s="f2">B</button><button data-s="f3">C</button></div>
+  <div class="group"><span>Podgląd kandydatury</span>
+    <button data-s="p1">A</button><button data-s="p2">B</button><button data-s="p3">C</button></div>
+  <div class="group"><span>Porównanie</span>
+    <button data-s="c1">A</button><button data-s="c2">B</button><button data-s="c3">C</button></div>
+</nav>
+
+<div id="intro" class="variant-intro"></div>
+
+<!-- ======================================================= FORMULARZ A -->
+<section class="screen" id="f1" data-intro="<b>Formularz A — „Sekcja pod odpowiedzią”.</b> Najmniejsza zmiana: istniejący formularz zostaje, a pod polem „Dlaczego pasujesz…” dochodzi sekcja „Twój projekt” z czterema polami jedno pod drugim. Podpowiedź pod etykietą, licznik 0/300 pod polem. Wszystkie pola oznaczone jako opcjonalne.">
+  <header class="topbar"><div class="brand"><i></i>DoRoboty.ai</div><div class="topnav">Oferty · Metodologia · Dla firm · Aplikacje · Profil <span class="btn sm">Moje konto</span></div></header>
+  <div class="main narrow">
+    <div class="crumb">← <a>Wróć do oferty</a></div>
+    <h1>Aplikuj na ofertę</h1>
+    <p class="muted small" style="margin:10px 0 26px">Sprawdź ofertę i opowiedz, dlaczego pasujesz do tej roli.</p>
+    <div class="apply-layout">
+      <aside class="sheet offer-mini">
+        <p class="xs muted">Oferta, na którą aplikujesz</p>
+        <p style="margin-top:12px;font-weight:600">BrightLabs</p>
+        <h3>AI Product Manager</h3>
+        <p class="small">Warszawa</p>
+        <span class="salary">22 000–29 000 zł</span>
+        <p class="xs muted" style="margin:4px 0 14px">Umowa o pracę · brutto / mies.</p>
+        <div class="fact"><span>Tryb pracy</span><span>Hybrydowo</span></div>
+        <div class="fact"><span>Doświadczenie</span><span>Senior</span></div>
+        <div class="fact"><span>Kategoria</span><span>Lead</span></div>
+      </aside>
+      <form class="sheet">
+        <div class="section"><h2 style="margin-bottom:6px">Twoja aplikacja</h2><p class="small muted">Aplikujesz jako <b>Anna Kowalska</b>.</p></div>
+        <div class="section"><h3>Twoje CV</h3><p class="small muted">anna-kowalska-cv-v1.pdf · CV z Twojego profilu</p></div>
+        <div class="section">
+          <span class="field-label">Dlaczego pasujesz do tej roli?</span>
+          <textarea style="min-height:110px">Od trzech lat prowadzę produkty z elementami AI w obsłudze klienta…</textarea>
+          <p class="hint">Minimum 20 znaków. Obecnie: 68.</p>
+        </div>
+        <div class="section">
+          <div class="between"><h3>Twój projekt</h3><span class="pill out">Opcjonalne</span></div>
+          <div class="intro-box">Rekruter zobaczy te odpowiedzi obok innych kandydatów. Liczą się konkrety, nie styl.</div>
+          <div style="margin-top:18px">
+            <span class="field-label">1. O jakim projekcie chcesz opowiedzieć?</span>
+            <p class="hint">To może być projekt, który okazał się sukcesem, albo taki, który nie do końca się udał. Napisz, czego dotyczył, dla kogo był robiony i ile mniej więcej trwał.</p>
+            <textarea>Chatbot do obsługi zwrotów dla sklepu internetowego z elektroniką (ok. 40 tys. zamówień miesięcznie). Projekt trwał 5 miesięcy.</textarea>
+            <p class="counter">132/300</p>
+          </div>
+          <div style="margin-top:14px">
+            <span class="field-label">2. Co zrobiłeś(-aś) sam(a)? Co zrobiły inne osoby?</span>
+            <p class="hint">Np. jedna decyzja, którą podjąłeś(-aś), i dlaczego.</p>
+            <textarea placeholder=""></textarea>
+            <p class="counter">0/300</p>
+          </div>
+          <div style="margin-top:14px">
+            <span class="field-label">3. Co zmieniło się w pracy użytkowników? Skąd to wiesz?</span>
+            <p class="hint">Brak efektu albo wycofanie się z pomysłu to też dobra odpowiedź. Napisz, po czym to poznałeś(-aś).</p>
+            <textarea></textarea>
+            <p class="counter">0/300</p>
+          </div>
+          <div style="margin-top:14px">
+            <span class="field-label">4. Chcesz coś dodać?</span>
+            <p class="hint">Wszystko, co pomoże zrozumieć Twój przykład, np. link do materiału albo to, czego nie możesz pokazać i dlaczego.</p>
+            <textarea style="min-height:72px"></textarea>
+            <p class="counter">0/300</p>
+          </div>
+        </div>
+        <div class="section">
+          <label class="check"><i>✓</i>Zatwierdzam treść aplikacji i przesłanie profilu oraz przykładowego CV pracodawcy.</label>
+          <div class="row" style="margin-top:16px"><span class="btn primary">Wyślij aplikację</span><span class="btn">Zapisz szkic</span></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= FORMULARZ B -->
+<section class="screen" id="f2" data-intro="<b>Formularz B — „Krok po kroku”.</b> Cztery pola nie wydłużają formularza: kandydat widzi jedno pytanie naraz, pasek postępu i przycisk „Pomiń to pytanie”. Na końcu krótkie podsumowanie, co zobaczy rekruter. Zmniejsza wrażenie dużego obciążenia, ale dokłada kliknięcia.">
+  <header class="topbar"><div class="brand"><i></i>DoRoboty.ai</div><div class="topnav">Oferty · Metodologia · Dla firm · Aplikacje · Profil <span class="btn sm">Moje konto</span></div></header>
+  <div class="main narrow">
+    <div class="crumb">← <a>Wróć do oferty</a></div>
+    <h1>Aplikuj na ofertę</h1>
+    <p class="muted small" style="margin:10px 0 26px">AI Product Manager · BrightLabs</p>
+    <div class="apply-layout" style="grid-template-columns: 300px 1fr">
+      <aside class="sheet">
+        <p class="xs muted">Twoja aplikacja</p>
+        <ol style="padding-left:18px;margin:12px 0 0;font-size:14px;line-height:2">
+          <li>CV <span class="muted small">· gotowe</span></li>
+          <li>Dlaczego pasujesz <span class="muted small">· gotowe</span></li>
+          <li><b>Twój projekt</b> <span class="small">· pytanie 2 z 4</span></li>
+          <li class="muted">Zatwierdzenie i wysłanie</li>
+        </ol>
+        <hr style="border:0;border-top:1px solid var(--line);margin:18px 0" />
+        <p class="small">Pytania o projekt są <b>opcjonalne</b>. Możesz pominąć każde z nich.</p>
+      </aside>
+      <form class="sheet">
+        <h2>Twój projekt</h2>
+        <div class="intro-box">Rekruter zobaczy te odpowiedzi obok innych kandydatów. Liczą się konkrety, nie styl.</div>
+        <div class="stepper" aria-label="Postęp"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+        <div class="stepchips"><span class="pill">1. Projekt · wypełnione</span><span class="pill out">2. Twój wkład</span><span class="pill out">3. Co się zmieniło</span><span class="pill out">4. Uzupełnienie</span></div>
+        <div style="margin-top:26px">
+          <p class="xs muted">Pytanie 2 z 4</p>
+          <h3 style="margin:6px 0 4px">Co zrobiłeś(-aś) sam(a)? Co zrobiły inne osoby?</h3>
+          <p class="hint" style="font-size:14px">Np. jedna decyzja, którą podjąłeś(-aś), i dlaczego.</p>
+          <textarea style="min-height:160px">Sama zdecydowałam, że bot obsługuje tylko zwroty do 30 dni, bez reklamacji — bo tam były najprostsze reguły. Scenariusze rozmów pisałam z dwiema konsultantkami, integrację z systemem zamówień zrobił zespół IT.</textarea>
+          <p class="counter">241/300</p>
+        </div>
+        <div class="between" style="margin-top:20px">
+          <span class="btn">← Wstecz</span>
+          <div class="row"><span class="btn ghost">Pomiń to pytanie</span><span class="btn primary">Dalej →</span></div>
+        </div>
+        <details style="margin-top:22px"><summary>Jak to zobaczy rekruter?</summary>
+          <p class="small muted" style="margin-top:8px">Twoje odpowiedzi pojawią się w porównaniu z innymi kandydatami, pod tymi samymi pytaniami. Puste pytanie będzie oznaczone jako „brak”.</p>
+        </details>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= FORMULARZ C -->
+<section class="screen" id="f3" data-intro="<b>Formularz C — „Karty z podglądem dla rekrutera”.</b> Cztery pytania jako zwijane karty ze statusem (wypełnione / puste). Obok na żywo podgląd „Tak zobaczy to rekruter”, z oznaczeniem „brak” przy pustych polach. Kandydat od razu widzi skutek pominięcia pola.">
+  <header class="topbar"><div class="brand"><i></i>DoRoboty.ai</div><div class="topnav">Oferty · Metodologia · Dla firm · Aplikacje · Profil <span class="btn sm">Moje konto</span></div></header>
+  <div class="main narrow">
+    <div class="crumb">← <a>Wróć do oferty</a></div>
+    <h1>Aplikuj na ofertę</h1>
+    <p class="muted small" style="margin:10px 0 26px">AI Product Manager · BrightLabs · aplikujesz jako <b>Anna Kowalska</b></p>
+    <div class="split">
+      <form class="sheet">
+        <div class="section"><span class="field-label">Dlaczego pasujesz do tej roli?</span><textarea style="min-height:80px">Od trzech lat prowadzę produkty z elementami AI w obsłudze klienta…</textarea></div>
+        <div class="section">
+          <div class="between"><h3>Opowiedz o jednym projekcie</h3><span class="pill out">4 pytania · opcjonalne</span></div>
+          <p class="small muted" style="margin-top:6px">Rekruter zobaczy te odpowiedzi obok innych kandydatów. Liczą się konkrety, nie styl.</p>
+          <div class="card-field closed"><div class="between"><span class="row"><span class="num">1</span><b>Projekt</b></span><span class="small">✓ wypełnione · 132/300 <u>Edytuj</u></span></div>
+            <p class="small muted" style="margin:6px 0 0 34px">Chatbot do obsługi zwrotów dla sklepu internetowego z elektroniką…</p></div>
+          <div class="card-field open"><div class="between"><span class="row"><span class="num">2</span><b>Co zrobiłeś(-aś) sam(a)? Co zrobiły inne osoby?</b></span><span class="small muted">otwarte</span></div>
+            <p class="hint" style="margin-left:34px">Np. jedna decyzja, którą podjąłeś(-aś), i dlaczego.</p>
+            <textarea>Sama zdecydowałam, że bot obsługuje tylko zwroty do 30 dni, bez reklamacji…</textarea>
+            <p class="counter">78/300</p></div>
+          <div class="card-field closed"><div class="between"><span class="row"><span class="num">3</span><b>Co się zmieniło i skąd to wiesz?</b></span><span class="small muted">puste · <u>Uzupełnij</u></span></div></div>
+          <div class="card-field closed"><div class="between"><span class="row"><span class="num">4</span><b>Chcesz coś dodać?</b></span><span class="small muted">puste · <u>Uzupełnij</u></span></div></div>
+        </div>
+        <div class="section"><label class="check"><i>✓</i>Zatwierdzam treść aplikacji i przesłanie profilu oraz przykładowego CV pracodawcy.</label>
+          <div class="row" style="margin-top:16px"><span class="btn primary">Wyślij aplikację</span><span class="btn">Zapisz szkic</span></div></div>
+      </form>
+      <aside class="preview-card">
+        <p class="xs muted">Podgląd</p>
+        <h4 style="margin-top:4px">Tak zobaczy to rekruter</h4>
+        <dl style="margin:0">
+          <dt>1. Projekt</dt><dd>Chatbot do obsługi zwrotów dla sklepu internetowego z elektroniką (ok. 40 tys. zamówień miesięcznie). 5 miesięcy.</dd>
+          <dt>2. Twój wkład</dt><dd>Sama zdecydowałam, że bot obsługuje tylko zwroty do 30 dni, bez reklamacji…</dd>
+          <dt>3. Co się zmieniło</dt><dd><span class="brak">brak</span></dd>
+          <dt>4. Uzupełnienie</dt><dd><span class="dash">—</span></dd>
+        </dl>
+        <p class="note" style="margin-top:12px">Puste pola 1–3 rekruter widzi jako „brak”. Brak efektu też jest dobrą odpowiedzią.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= PODGLĄD A -->
+<section class="screen" id="p1" data-intro="<b>Podgląd A — „Nowa zakładka Projekt”.</b> Obecny ekran kandydatury bez zmian układu. W karcie materiałów dochodzi pierwsza zakładka „Projekt” z czterema polami i listą ocen 1–5 pod każdym. Suma ocen pojawia się w nagłówku obok Match Score. Notatka rekrutacyjna i przyciski etapów zostają jak dziś.">
+  <div class="workspace">
+    <aside class="sidebar"><div class="brand" style="font-size:24px"><i></i>DoRoboty.ai</div>
+      <div class="who"><b>K</b><span>Karolina Wiśniewska<br><span class="muted xs">Rekruterka · BrightLabs</span></span></div>
+      <span class="nav">Przegląd</span><span class="nav">Moje oferty</span><span class="nav on">Kandydaci</span><span class="nav">Organizacja</span><span class="nav">Ustawienia</span></aside>
+    <div class="main">
+      <div class="crumb">← <a>Kandydaci</a> / Piotr Kamiński</div>
+      <div class="record-head"><h1>Piotr Kamiński</h1>
+        <div class="meta">AI Product Manager · BrightLabs <span class="pill">Aplikacja wysłana</span><span class="ms y">Match Score: 61%</span><span class="sum">Moje oceny: 14/15 (19/20)</span><span class="synth">dane syntetyczne</span></div></div>
+      <div class="rec-layout">
+        <aside class="margin"><h3>Historia procesu</h3><ul class="timeline" style="padding-left:16px"><li><b>Aplikacja wysłana</b><br><span class="muted">18 gru 2026, 10:12</span></li></ul>
+          <h3 style="margin-top:24px">Podsumowanie</h3><p class="small">Product Owner w logistyce, pilotaż AI w obsłudze reklamacji.</p></aside>
+        <div class="sheet">
+          <div class="tabs"><span class="tab on">Projekt</span><span class="tab">Odpowiedź</span><span class="tab">CV</span></div>
+          <div class="between" style="margin-bottom:10px"><h3>Projekt kandydata</h3>
+            <details><summary>Opis ocen 1–5</summary><table class="scale" style="margin-top:8px;max-width:360px"><tr><td>1</td><td>Ogólnik, pasuje do każdego kandydata</td></tr><tr><td>2</td><td>Coś konkretnego, ale nie wiadomo, co zrobił sam</td></tr><tr><td>3</td><td>Konkret: wiadomo, co zrobił sam albo co się zmieniło</td></tr><tr><td>4</td><td>Konkret i choć częściowo wiadomo, skąd to wie</td></tr><tr><td>5</td><td>Konkret, własny wkład i sposób sprawdzenia, także przy porażce</td></tr></table></details></div>
+          <div class="qa"><div class="q"><span class="num">1</span><h4>Projekt</h4></div>
+            <p class="a">Asystent AI do klasyfikacji reklamacji dla działu obsługi klienta sieci sklepów (12 konsultantów). Pilotaż trwał 4 miesiące i go wycofaliśmy.</p>
+            <div class="rate">Ocena: <select><option>4 — Konkret i choć częściowo wiadomo, skąd to wie</option></select></div></div>
+          <div class="qa"><div class="q"><span class="num">2</span><h4>Twój wkład</h4></div>
+            <p class="a">Sam ustaliłem kryteria oceny pilota i zdecydowałem o wyłączeniu automatycznej klasyfikacji po 6 tygodniach. Model trenował zespół danych, ja prowadziłem testy z konsultantami.</p>
+            <div class="rate">Ocena: <select><option>5 — Konkret, własny wkład i sposób sprawdzenia</option></select></div></div>
+          <div class="qa"><div class="q"><span class="num">3</span><h4>Co się zmieniło</h4></div>
+            <p class="a">Czas przypisania zgłoszenia spadł z 9 do 4 minut, ale 18% trafiało do złej kolejki. Liczyliśmy to na próbie 400 zgłoszeń, więc wróciliśmy do podpowiedzi zamiast automatu.</p>
+            <div class="rate">Ocena: <select><option>5 — Konkret, własny wkład i sposób sprawdzenia</option></select></div></div>
+          <div class="qa"><div class="q"><span class="num">4</span><h4>Uzupełnienie</h4></div>
+            <p class="a">Raport z pilotażu jest poufny, ale mogę pokazać zanonimizowany arkusz z kryteriami oceny (link w CV).</p>
+            <div class="rate">Ocena (opcjonalnie): <select><option>5 — Zmienia obraz kandydata</option></select></div></div>
+          <div class="section" style="border-top:1px solid var(--line)"><h3>Notatka rekrutacyjna</h3><p class="xs muted">Widoczna tylko pracodawcy w tym scenariuszu.</p><textarea placeholder="Co warto sprawdzić w rozmowie?">Zapytać, jak ustalał próg 18% i kto podjął decyzję o wycofaniu.</textarea>
+            <div class="row" style="margin-top:14px"><span class="btn primary">W przeglądzie</span><span class="btn">Proces zakończony</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= PODGLĄD B -->
+<section class="screen" id="p2" data-intro="<b>Podgląd B — „Projekt na wierzchu, oceny przyciskami”.</b> Cztery pola są pierwszą rzeczą w karcie, nad zwykłą odpowiedzią (zwiniętą). Oceny jako przyciski 1–5 — jedno kliknięcie, opis oceny pod przyciskami. Pusty wkład pokazany jako „brak” z podpowiedzią, by dopisać pytanie do notatki. W marginesie: Match Score i suma ocen obok siebie.">
+  <div class="workspace">
+    <aside class="sidebar"><div class="brand" style="font-size:24px"><i></i>DoRoboty.ai</div>
+      <div class="who"><b>K</b><span>Karolina Wiśniewska<br><span class="muted xs">Rekruterka · BrightLabs</span></span></div>
+      <span class="nav">Przegląd</span><span class="nav">Moje oferty</span><span class="nav on">Kandydaci</span><span class="nav">Organizacja</span><span class="nav">Ustawienia</span></aside>
+    <div class="main">
+      <div class="crumb">← <a>Kandydaci</a> / Marek Nowak</div>
+      <div class="record-head"><h1>Marek Nowak</h1>
+        <div class="meta">AI Product Manager · BrightLabs <span class="pill">Aplikacja wysłana</span><span class="ms y">Match Score: 72%</span></div></div>
+      <div class="rec-layout right">
+        <div class="sheet">
+          <h3 style="margin-bottom:4px">Projekt kandydata</h3><p class="small muted" style="margin-bottom:16px">Oceń każde pole. Puste pole 1–3 liczy się jako 0.</p>
+          <div class="qa"><div class="q"><span class="num">1</span><h4>Projekt</h4></div>
+            <p class="a">Automatyzacja obsługi zgłoszeń w firmie B2B (SaaS dla księgowych), ok. 6 miesięcy.</p>
+            <div class="rate"><span class="seg"><b>1</b><b>2</b><b class="on">3</b><b>4</b><b>5</b></span><span class="muted">3 — Konkret: wiadomo, co zrobił sam albo co się zmieniło</span></div></div>
+          <div class="qa"><div class="q"><span class="num">2</span><h4>Twój wkład</h4></div>
+            <p class="a">Prowadziłem badania z 8 użytkownikami i zdecydowałem, że zaczynamy od zgłoszeń o fakturach. Integrację zrobił zespół backendu.</p>
+            <div class="rate"><span class="seg"><b>1</b><b>2</b><b class="on">3</b><b>4</b><b>5</b></span><span class="muted">3 — Konkret: wiadomo, co zrobił sam albo co się zmieniło</span></div></div>
+          <div class="qa"><div class="q"><span class="num">3</span><h4>Co się zmieniło</h4><span class="brak">brak</span></div>
+            <p class="a muted small">Kandydat nie wypełnił tego pola · liczy się jako 0. <u>Dodaj pytanie do notatki</u></p></div>
+          <div class="qa"><div class="q"><span class="num">4</span><h4>Uzupełnienie</h4><span class="dash">—</span></div>
+            <p class="a muted small">Puste pole 4 nie wchodzi do sumy.</p></div>
+          <details style="border-top:1px solid var(--line);padding-top:16px"><summary>Zwykła odpowiedź i CV</summary><p class="small" style="margin-top:8px">Pracowałem nad automatyzacją obsługi zgłoszeń. Poprowadziłem badania z użytkownikami i wdrożenie, które skróciło czas odpowiedzi o 25%…</p></details>
+        </div>
+        <aside class="scorecard">
+          <div class="panel">
+            <div class="between"><div><p class="xs muted">Match Score</p><span class="ms y" style="margin-top:4px">72%</span></div>
+              <div style="text-align:right"><p class="xs muted">Moje oceny</p><span class="bigsum">6/15</span></div></div>
+            <p class="note" style="margin-top:8px">Pola 1–3. Z polem 4 — po jego ocenie.</p>
+          </div>
+          <div class="panel" style="margin-top:14px"><h4>O co zapytam na rozmowie</h4><textarea style="min-height:90px">Co się zmieniło po wdrożeniu i jak to zmierzył? Skąd 25%?</textarea></div>
+          <div class="panel" style="margin-top:14px"><h4>Decyzja</h4><div class="row" style="margin-top:10px"><span class="btn primary sm">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div>
+            <p class="xs muted" style="margin-top:8px">Po kliknięciu zapytamy, na czym oparłaś decyzję.</p></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= PODGLĄD C -->
+<section class="screen" id="p3" data-intro="<b>Podgląd C — „Karta oceny obok tekstu”.</b> Lewa kolumna to tylko lektura: cztery pola jak list kandydata, bez kontrolek. Prawa, przyklejona karta oceny zbiera wszystko, co robi rekruter: oceny 1–5 z opisem, sumę obok Match Score, notatkę, decyzję i „na czym oparłam decyzję”. Czytanie jest oddzielone od oceniania.">
+  <div class="workspace">
+    <aside class="sidebar"><div class="brand" style="font-size:24px"><i></i>DoRoboty.ai</div>
+      <div class="who"><b>K</b><span>Karolina Wiśniewska<br><span class="muted xs">Rekruterka · BrightLabs</span></span></div>
+      <span class="nav">Przegląd</span><span class="nav">Moje oferty</span><span class="nav on">Kandydaci</span><span class="nav">Organizacja</span><span class="nav">Ustawienia</span></aside>
+    <div class="main">
+      <div class="crumb">← <a>Kandydaci</a> / Julia Zając</div>
+      <div class="record-head"><h1>Julia Zając</h1>
+        <div class="meta">AI Product Manager · BrightLabs <span class="pill">Aplikacja wysłana</span><span class="synth">dane syntetyczne</span></div></div>
+      <div class="rec-layout right">
+        <div class="sheet">
+          <div class="tabs"><span class="tab on">Projekt</span><span class="tab">Odpowiedź</span><span class="tab">CV</span><span class="tab">Historia</span></div>
+          <p class="xs muted">1 · Projekt</p><p style="margin:4px 0 18px;font-size:17px">Projekt wdrożenia AI w firmie. Duży, ważny projekt dla wielu interesariuszy, trwał około roku.</p>
+          <p class="xs muted">2 · Twój wkład</p><p style="margin:4px 0 18px;font-size:17px">Odpowiadałam za całość, współpracowałam z zespołem i interesariuszami, dbałam o komunikację i priorytety.</p>
+          <p class="xs muted">3 · Co się zmieniło</p><p style="margin:4px 0 18px;font-size:17px">Użytkownicy byli bardzo zadowoleni, a procesy stały się bardziej efektywne.</p>
+          <p class="xs muted">4 · Uzupełnienie</p><p style="margin:4px 0 0" class="dash">—</p>
+        </div>
+        <aside class="scorecard panel">
+          <div class="between"><h4>Karta oceny</h4><span class="ms g">Match Score: 88%</span></div>
+          <div class="line"><span>1 · Projekt</span><select><option>1 — Ogólnik</option></select></div>
+          <div class="line"><span>2 · Twój wkład</span><select><option>1 — Ogólnik</option></select></div>
+          <div class="line"><span>3 · Co się zmieniło</span><select><option>1 — Ogólnik</option></select></div>
+          <div class="line"><span>4 · Uzupełnienie</span><span class="muted xs">puste — nie liczy się</span></div>
+          <div class="line"><b>Suma</b><span class="bigsum" style="font-size:30px">3/15</span></div>
+          <details style="margin:4px 0 12px"><summary>Opis ocen</summary><table class="scale" style="margin-top:6px"><tr><td>1</td><td>Ogólnik, pasuje do każdego kandydata</td></tr><tr><td>3</td><td>Konkret: wiadomo, co zrobił sam albo co się zmieniło</td></tr><tr><td>5</td><td>Konkret, własny wkład i sposób sprawdzenia</td></tr></table></details>
+          <span class="field-label small" style="font-size:13px">O co zapytam na rozmowie</span>
+          <textarea style="min-height:70px">Poprosić o jedną decyzję, którą podjęła sama, i jak sprawdzała zadowolenie.</textarea>
+          <span class="field-label" style="font-size:13px;margin-top:12px">Na czym opieram decyzję</span>
+          <div style="display:grid;gap:6px;margin-top:6px"><label class="check"><i class="on">✓</i>Match Score</label><label class="check"><i class="on">✓</i>Suma moich ocen</label><label class="check"><i>&nbsp;</i>Treść pola: 1 · 2 · 3 · 4</label><label class="check"><i>&nbsp;</i>Zwykła odpowiedź albo profil</label><label class="check"><i>&nbsp;</i>Inny powód</label></div>
+          <div class="row" style="margin-top:14px"><span class="btn primary sm">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= PORÓWNANIE A -->
+<section class="screen" id="c1" data-intro="<b>Porównanie A — „Tabela jak w specyfikacji”.</b> Kandydaci w kolumnach, pola w wierszach, ta sama część zgłoszenia zawsze na tej samej wysokości. W nagłówku kolumny Match Score i suma „14/15 (19/20)”. Pod każdym tekstem lista ocen 1–5. Na dole wiersze: notatka, na czym oparto decyzję, Zaproś/Odłóż/Odrzuć. Kolumna „+ dodaj” pozwala wymienić kandydata bez powrotu do listy.">
+  <div class="workspace">
+    <aside class="sidebar"><div class="brand" style="font-size:24px"><i></i>DoRoboty.ai</div>
+      <div class="who"><b>K</b><span>Karolina Wiśniewska<br><span class="muted xs">Rekruterka · BrightLabs</span></span></div>
+      <span class="nav">Przegląd</span><span class="nav">Moje oferty</span><span class="nav on">Kandydaci</span><span class="nav">Organizacja</span><span class="nav">Ustawienia</span></aside>
+    <div class="main">
+      <div class="crumb">← <a>Kandydaci</a> / Porównanie</div>
+      <div class="between"><div><h1 style="font-size:46px">Porównanie kandydatów</h1><p class="muted small" style="margin-top:8px">AI Product Manager · 3 z 8 zgłoszeń</p></div>
+        <details class="panel" style="max-width:360px;padding:12px 16px"><summary>Opis ocen 1–5</summary><table class="scale" style="margin-top:6px"><tr><td>1</td><td>Ogólnik, pasuje do każdego kandydata</td></tr><tr><td>2</td><td>Coś konkretnego, ale nie wiadomo, co zrobił sam</td></tr><tr><td>3</td><td>Konkret: wiadomo, co zrobił sam albo co się zmieniło</td></tr><tr><td>4</td><td>Konkret i choć częściowo wiadomo, skąd to wie</td></tr><tr><td>5</td><td>Konkret, własny wkład i sposób sprawdzenia</td></tr></table></details></div>
+      <div style="overflow-x:auto;margin-top:24px">
+      <div class="cmp-grid">
+        <div class="rowlab h"></div>
+        <div class="h colhead"><div class="between"><h4>Julia Zając</h4><a class="xs" style="text-decoration:underline">Usuń</a></div><p class="xs muted">Senior PM · Lead · Aplikacja wysłana</p><div class="tags"><span class="ms g">Match Score: 88%</span><span class="sum">3/15</span></div><span class="synth" style="display:inline-block;margin-top:6px">syntetyczne</span>
+          <details style="margin-top:8px"><summary>Zwykła odpowiedź i profil</summary><p class="xs" style="margin-top:4px">Mam szerokie doświadczenie w zarządzaniu produktem…</p></details></div>
+        <div class="h colhead"><div class="between"><h4>Marek Nowak</h4><a class="xs" style="text-decoration:underline">Usuń</a></div><p class="xs muted">Product Owner · Lead · Aplikacja wysłana</p><div class="tags"><span class="ms y">Match Score: 72%</span><span class="sum">6/15</span></div>
+          <details style="margin-top:8px"><summary>Zwykła odpowiedź i profil</summary></details></div>
+        <div class="h colhead"><div class="between"><h4>Piotr Kamiński</h4><a class="xs" style="text-decoration:underline">Usuń</a></div><p class="xs muted">Product Owner · Lead · Aplikacja wysłana</p><div class="tags"><span class="ms y">Match Score: 61%</span><span class="sum">14/15 (19/20)</span></div><span class="synth" style="display:inline-block;margin-top:6px">syntetyczne</span>
+          <details style="margin-top:8px"><summary>Zwykła odpowiedź i profil</summary></details></div>
+        <div class="h add"><span class="btn sm">+ dodaj</span><span class="xs muted" style="margin-top:6px">5 innych zgłoszeń</span></div>
+
+        <div class="rowlab">1. Projekt</div>
+        <div>Projekt wdrożenia AI w firmie. Duży, ważny projekt dla wielu interesariuszy, trwał około roku.<div class="ratebox"><select><option>1 — Ogólnik</option></select></div></div>
+        <div>Automatyzacja obsługi zgłoszeń w firmie B2B (SaaS dla księgowych), ok. 6 miesięcy.<div class="ratebox"><select><option>3 — Konkret</option></select></div></div>
+        <div>Asystent AI do klasyfikacji reklamacji dla działu obsługi (12 konsultantów). Pilotaż 4 miesiące, wycofany.<div class="ratebox"><select><option>4 — Konkret i skąd wie</option></select></div></div>
+        <div class="add"></div>
+
+        <div class="rowlab">2. Twój wkład</div>
+        <div>Odpowiadałam za całość, współpracowałam z zespołem i interesariuszami, dbałam o komunikację.<div class="ratebox"><select><option>1 — Ogólnik</option></select></div></div>
+        <div>Prowadziłem badania z 8 użytkownikami i zdecydowałem, że zaczynamy od faktur. Integrację zrobił backend.<div class="ratebox"><select><option>3 — Konkret</option></select></div></div>
+        <div>Sam ustaliłem kryteria oceny pilota i zdecydowałem o wyłączeniu automatu po 6 tygodniach. Model trenował zespół danych.<div class="ratebox"><select><option>5 — Wkład i sprawdzenie</option></select></div></div>
+        <div class="add"></div>
+
+        <div class="rowlab">3. Co się zmieniło</div>
+        <div>Użytkownicy byli bardzo zadowoleni, a procesy stały się bardziej efektywne.<div class="ratebox"><select><option>1 — Ogólnik</option></select></div></div>
+        <div><span class="brak">brak</span><p class="xs muted" style="margin-top:6px">Liczy się jako 0.</p></div>
+        <div>Czas przypisania spadł z 9 do 4 min, ale 18% trafiało do złej kolejki (próba 400 zgłoszeń), więc wróciliśmy do podpowiedzi.<div class="ratebox"><select><option>5 — Wkład i sprawdzenie</option></select></div></div>
+        <div class="add"></div>
+
+        <div class="rowlab">4. Uzupełnienie</div>
+        <div><span class="dash">—</span></div>
+        <div><span class="dash">—</span></div>
+        <div>Raport poufny, ale mogę pokazać zanonimizowany arkusz z kryteriami (link w CV).<div class="ratebox"><select><option>5 — Zmienia obraz</option></select><span class="muted">opcjonalnie</span></div></div>
+        <div class="add"></div>
+
+        <div class="rowlab">O co zapytam na rozmowie</div>
+        <div><textarea style="min-height:70px;margin:0">Jedna decyzja podjęta samodzielnie?</textarea></div>
+        <div><textarea style="min-height:70px;margin:0">Co się zmieniło i jak to zmierzył?</textarea></div>
+        <div><textarea style="min-height:70px;margin:0">Kto zdecydował o wycofaniu?</textarea></div>
+        <div class="add"></div>
+
+        <div class="rowlab">Na czym opieram decyzję</div>
+        <div style="display:grid;gap:4px"><label class="check"><i class="on">✓</i>Match Score</label><label class="check"><i>&nbsp;</i>Suma moich ocen</label><label class="check"><i>&nbsp;</i>Treść pola…</label><label class="check"><i>&nbsp;</i>Odpowiedź / profil</label><label class="check"><i>&nbsp;</i>Inny powód</label></div>
+        <div style="display:grid;gap:4px"><label class="check"><i>&nbsp;</i>Match Score</label><label class="check"><i>&nbsp;</i>Suma moich ocen</label><label class="check"><i class="on">✓</i>Treść pola 3</label><label class="check"><i>&nbsp;</i>Odpowiedź / profil</label><label class="check"><i>&nbsp;</i>Inny powód</label></div>
+        <div style="display:grid;gap:4px"><label class="check"><i>&nbsp;</i>Match Score</label><label class="check"><i class="on">✓</i>Suma moich ocen</label><label class="check"><i class="on">✓</i>Treść pola 2, 3</label><label class="check"><i>&nbsp;</i>Odpowiedź / profil</label><label class="check"><i>&nbsp;</i>Inny powód</label></div>
+        <div class="add"></div>
+
+        <div class="rowlab">Decyzja</div>
+        <div class="row"><span class="btn sm primary">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div>
+        <div class="row"><span class="btn sm primary">Zaproś</span><span class="btn sm dark">Odłóż ✓</span><span class="btn sm">Odrzuć</span></div>
+        <div class="row"><span class="btn sm dark">Zaproś ✓</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div>
+        <div class="add"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= PORÓWNANIE B -->
+<section class="screen" id="c2" data-intro="<b>Porównanie B — „Jedno pytanie naraz”.</b> Na górze pasek trzech kandydatów z Match Score, sumą i postępem oceniania. Niżej rekruter wybiera pytanie (1–4) i czyta odpowiedzi wszystkich trzech obok siebie, oceniając je przyciskami 1–5. Łatwiej porównać tę samą rzecz u każdego; mniej widać całość jednego kandydata. Decyzje na dole.">
+  <div class="workspace">
+    <aside class="sidebar"><div class="brand" style="font-size:24px"><i></i>DoRoboty.ai</div>
+      <div class="who"><b>K</b><span>Karolina Wiśniewska<br><span class="muted xs">Rekruterka · BrightLabs</span></span></div>
+      <span class="nav">Przegląd</span><span class="nav">Moje oferty</span><span class="nav on">Kandydaci</span><span class="nav">Organizacja</span><span class="nav">Ustawienia</span></aside>
+    <div class="main">
+      <div class="crumb">← <a>Kandydaci</a> / Porównanie</div>
+      <h1 style="font-size:46px">Porównanie kandydatów</h1><p class="muted small" style="margin:8px 0 22px">AI Product Manager · <u>+ dodaj kandydata</u></p>
+      <div class="summary-strip">
+        <div class="panel"><div class="between"><h4>Julia Zając</h4><span class="ms g">88%</span></div><p class="xs muted">Senior PM · Lead</p><div class="between" style="margin-top:8px"><span class="sum">3/15</span><a class="xs" style="text-decoration:underline">Usuń</a></div><div class="mini-row"><span class="done">1</span><span class="done">2</span><span class="done">3</span><span>4</span></div></div>
+        <div class="panel"><div class="between"><h4>Marek Nowak</h4><span class="ms y">72%</span></div><p class="xs muted">Product Owner · Lead</p><div class="between" style="margin-top:8px"><span class="sum">6/15</span><a class="xs" style="text-decoration:underline">Usuń</a></div><div class="mini-row"><span class="done">1</span><span class="done">2</span><span>brak</span><span>—</span></div></div>
+        <div class="panel"><div class="between"><h4>Piotr Kamiński</h4><span class="ms y">61%</span></div><p class="xs muted">Product Owner · Lead</p><div class="between" style="margin-top:8px"><span class="sum">14/15 (19/20)</span><a class="xs" style="text-decoration:underline">Usuń</a></div><div class="mini-row"><span class="done">1</span><span class="done">2</span><span class="done">3</span><span class="done">4</span></div></div>
+      </div>
+      <div class="fieldtabs"><span class="btn sm">1. Projekt</span><span class="btn sm">2. Twój wkład</span><span class="btn sm on">3. Co się zmieniło</span><span class="btn sm">4. Uzupełnienie</span></div>
+      <div class="question">
+        <div class="between"><div><p class="xs muted">Pytanie 3 z 4</p><h3>Co zmieniło się w pracy użytkowników? Skąd to wiesz?</h3></div><details><summary>Opis ocen</summary><table class="scale" style="margin-top:6px;width:320px"><tr><td>1</td><td>Ogólnik</td></tr><tr><td>3</td><td>Konkret: wiadomo, co się zmieniło</td></tr><tr><td>4</td><td>…i częściowo skąd to wie</td></tr><tr><td>5</td><td>…i sposób sprawdzenia, także przy porażce</td></tr></table></details></div>
+        <div class="answers3">
+          <div><p class="xs muted">Julia Zając</p><p style="margin:6px 0 12px">Użytkownicy byli bardzo zadowoleni, a procesy stały się bardziej efektywne.</p><span class="seg"><b class="on">1</b><b>2</b><b>3</b><b>4</b><b>5</b></span></div>
+          <div><p class="xs muted">Marek Nowak</p><p style="margin:6px 0 12px"><span class="brak">brak</span></p><p class="xs muted">Liczy się jako 0. <u>Dopisz do notatki</u></p></div>
+          <div><p class="xs muted">Piotr Kamiński</p><p style="margin:6px 0 12px">Czas przypisania spadł z 9 do 4 min, ale 18% trafiało do złej kolejki (próba 400 zgłoszeń), więc wróciliśmy do podpowiedzi.</p><span class="seg"><b>1</b><b>2</b><b>3</b><b>4</b><b class="on">5</b></span></div>
+        </div>
+        <div class="between" style="margin-top:22px"><span class="btn sm">← Pytanie 2</span><span class="btn sm primary">Pytanie 4 →</span></div>
+      </div>
+      <h3 style="margin-top:34px">Decyzje</h3>
+      <div class="decide3">
+        <div class="panel"><h4>Julia Zając</h4><span class="field-label" style="font-size:13px;margin-top:8px">O co zapytam na rozmowie</span><textarea style="min-height:60px">Jedna decyzja podjęta samodzielnie?</textarea><details style="margin-top:8px"><summary>Na czym opieram decyzję</summary><div style="display:grid;gap:4px;margin-top:6px"><label class="check"><i>&nbsp;</i>Match Score</label><label class="check"><i>&nbsp;</i>Suma moich ocen</label><label class="check"><i>&nbsp;</i>Treść pola</label><label class="check"><i>&nbsp;</i>Odpowiedź / profil</label><label class="check"><i>&nbsp;</i>Inny powód</label></div></details><div class="row" style="margin-top:10px"><span class="btn sm primary">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div></div>
+        <div class="panel"><h4>Marek Nowak</h4><span class="field-label" style="font-size:13px;margin-top:8px">O co zapytam na rozmowie</span><textarea style="min-height:60px">Co się zmieniło i jak to zmierzył?</textarea><details style="margin-top:8px"><summary>Na czym opieram decyzję</summary></details><div class="row" style="margin-top:10px"><span class="btn sm primary">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div></div>
+        <div class="panel"><h4>Piotr Kamiński</h4><span class="field-label" style="font-size:13px;margin-top:8px">O co zapytam na rozmowie</span><textarea style="min-height:60px">Kto zdecydował o wycofaniu?</textarea><details style="margin-top:8px"><summary>Na czym opieram decyzję</summary></details><div class="row" style="margin-top:10px"><span class="btn sm primary">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= PORÓWNANIE C -->
+<section class="screen" id="c3" data-intro="<b>Porównanie C — „Mapa ocen + czytnik”.</b> Na górze zwarta tabela: kandydaci w wierszach, pola w kolumnach, w komórkach ocena i pierwsze słowa odpowiedzi, a na końcu Match Score i suma — od razu widać, gdzie liczby się rozjeżdżają. Kliknięcie komórki otwiera pełny tekst w czytniku poniżej z oceną; obok panel notatki i decyzji. Najszybszy przegląd, ale tekst jest o jedno kliknięcie dalej.">
+  <div class="workspace">
+    <aside class="sidebar"><div class="brand" style="font-size:24px"><i></i>DoRoboty.ai</div>
+      <div class="who"><b>K</b><span>Karolina Wiśniewska<br><span class="muted xs">Rekruterka · BrightLabs</span></span></div>
+      <span class="nav">Przegląd</span><span class="nav">Moje oferty</span><span class="nav on">Kandydaci</span><span class="nav">Organizacja</span><span class="nav">Ustawienia</span></aside>
+    <div class="main">
+      <div class="crumb">← <a>Kandydaci</a> / Porównanie</div>
+      <div class="between"><div><h1 style="font-size:46px">Porównanie kandydatów</h1><p class="muted small" style="margin-top:8px">AI Product Manager · 3 wybranych</p></div><span class="btn sm">+ dodaj kandydata</span></div>
+      <div class="heat" style="margin-top:22px">
+        <table>
+          <thead><tr><th>Kandydat</th><th>1. Projekt</th><th>2. Twój wkład</th><th>3. Co się zmieniło</th><th>4. Uzupełnienie</th><th>Match Score</th><th>Moje oceny</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><b>Julia Zając</b><br><span class="xs muted">Senior PM · Lead</span> <span class="synth">synt.</span></td>
+              <td class="cell"><span class="chip c1">1</span><span class="snip">Projekt wdrożenia AI w firmie. Duży…</span></td>
+              <td class="cell"><span class="chip c1">1</span><span class="snip">Odpowiadałam za całość…</span></td>
+              <td class="cell"><span class="chip c1">1</span><span class="snip">Użytkownicy byli bardzo zadowoleni…</span></td>
+              <td class="cell"><span class="chip cn">—</span></td>
+              <td><span class="ms g">88%</span></td><td><span class="sum">3/15</span></td><td><a class="xs" style="text-decoration:underline">Usuń</a></td></tr>
+            <tr><td><b>Marek Nowak</b><br><span class="xs muted">Product Owner · Lead</span></td>
+              <td class="cell"><span class="chip c3">3</span><span class="snip">Automatyzacja obsługi zgłoszeń w firmie B2B…</span></td>
+              <td class="cell"><span class="chip c3">3</span><span class="snip">Prowadziłem badania z 8 użytkownikami…</span></td>
+              <td class="cell"><span class="brak">brak</span></td>
+              <td class="cell"><span class="chip cn">—</span></td>
+              <td><span class="ms y">72%</span></td><td><span class="sum">6/15</span></td><td><a class="xs" style="text-decoration:underline">Usuń</a></td></tr>
+            <tr><td><b>Piotr Kamiński</b><br><span class="xs muted">Product Owner · Lead</span> <span class="synth">synt.</span></td>
+              <td class="cell"><span class="chip c4">4</span><span class="snip">Asystent AI do klasyfikacji reklamacji…</span></td>
+              <td class="cell"><span class="chip c5">5</span><span class="snip">Sam ustaliłem kryteria oceny pilota…</span></td>
+              <td class="cell sel"><span class="chip c5">5</span><span class="snip">Czas przypisania spadł z 9 do 4 min…</span></td>
+              <td class="cell"><span class="chip c5">5</span><span class="snip">Raport poufny, ale mogę pokazać…</span></td>
+              <td><span class="ms y">61%</span></td><td><span class="sum">14/15 (19/20)</span></td><td><a class="xs" style="text-decoration:underline">Usuń</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:8px">Pusta komórka z przerywaną ramką = jeszcze nieocenione. Kliknij komórkę, aby przeczytać całą odpowiedź.</p>
+      <div class="reader">
+        <div class="sheet">
+          <p class="xs muted">Piotr Kamiński · 3. Co się zmieniło</p>
+          <h3 style="margin:6px 0 10px">Co zmieniło się w pracy użytkowników? Skąd to wiesz?</h3>
+          <p style="font-size:17px">Czas przypisania zgłoszenia spadł z 9 do 4 minut, ale 18% trafiało do złej kolejki. Liczyliśmy to na próbie 400 zgłoszeń, więc wróciliśmy do podpowiedzi zamiast automatu.</p>
+          <div class="rate" style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span class="seg"><b>1</b><b>2</b><b>3</b><b>4</b><b class="on">5</b></span><span class="muted">5 — Konkret, własny wkład i sposób sprawdzenia, także przy porażce</span></div>
+          <div class="between" style="margin-top:20px"><span class="btn sm">← Pole 2</span><span class="btn sm">Marek Nowak · pole 3 ↓</span><span class="btn sm">Pole 4 →</span></div>
+        </div>
+        <aside class="panel">
+          <h4>Piotr Kamiński</h4>
+          <span class="field-label" style="font-size:13px;margin-top:10px">O co zapytam na rozmowie</span><textarea style="min-height:70px">Kto zdecydował o wycofaniu i dlaczego próg 18%?</textarea>
+          <span class="field-label" style="font-size:13px;margin-top:12px">Na czym opieram decyzję</span>
+          <div style="display:grid;gap:4px;margin-top:6px"><label class="check"><i>&nbsp;</i>Match Score</label><label class="check"><i class="on">✓</i>Suma moich ocen</label><label class="check"><i class="on">✓</i>Treść pola: 2, 3</label><label class="check"><i>&nbsp;</i>Zwykła odpowiedź albo profil</label><label class="check"><i>&nbsp;</i>Inny powód</label></div>
+          <div class="row" style="margin-top:14px"><span class="btn sm primary">Zaproś</span><span class="btn sm">Odłóż</span><span class="btn sm">Odrzuć</span></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<p class="legend">Makiety statyczne do wyboru kierunku, na desktop (1280 px). Wygląd odwzorowuje obecną aplikację (Poster People): papierowe tło, białe karty z konturem, Geist Serif, różowy przycisk główny, kolory Match Score. Treści kandydatów są syntetyczne. Ostateczny ekran powstanie z komponentów aplikacji i będzie sprawdzony także na telefonie.</p>
+
+<script>
+  const buttons = [...document.querySelectorAll(".picker button")];
+  const intro = document.getElementById("intro");
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === id)));
+    intro.innerHTML = document.getElementById(id).dataset.intro;
+    history.replaceState(null, "", "#m-" + id);
+    window.scrollTo(0, 0);
+  }
+  history.scrollRestoration = "manual";
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.s)));
+  window.addEventListener("hashchange", () => show(location.hash.replace("#m-", "").replace("#", "") || "f1"));
+  show(location.hash.replace("#m-", "").replace("#", "") || "f1");
+</script>
+</body>
+</html>
