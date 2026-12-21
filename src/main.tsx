@@ -16,6 +16,9 @@ if (posthogToken) {
     defaults: "2026-08-30",
     // HashRouter keeps window.location.pathname at "/", so count route changes by hash too.
     capture_pageview: { path: true, hash: true },
+    // defaults >= 2026-06-25 strip URL hashes, which also disables hash pageviews above and
+    // drops the route from $current_url. Hashes here hold routes and synthetic ids, not tokens.
+    disable_capture_url_hashes: false,
     logs: {
       serviceName: "doroboty-ai-web",
       environment: import.meta.env.MODE,
