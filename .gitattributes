@@ -1,0 +1,13 @@
+# Keep LF in every checkout so Prettier and byte-level hash checks pass on Windows.
+* text=auto eol=lf
+
+# Binary assets: never convert.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { initialState, transition, type Action, type State } from "./model";
-import { parseState, readState, saveState, type StoragePort } from "./storage";
+import { parseState, readState, saveState, STORAGE_KEY, type StoragePort } from "./storage";
+export const OTHER_TAB_ISSUE =
+  "Dane scenariusza zmieniono w innej karcie lub oknie. Aby ich nie nadpisać, ta karta przestała zapisywać zmiany. Odśwież stronę, aby wczytać aktualne dane, albo wyeksportuj dane z tej karty.";
 function browserStorage(): StoragePort | null {
   try {
     return window.localStorage;
@@ -53,6 +55,16 @@ function useStore() {
   }
   useEffect(() => {
     document.documentElement.classList.remove("dark");
+  }, []);
+  // Another tab or window saved the scenario: stop saving here so neither overwrites the other.
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      setBlocked(true);
+      setIssue(OTHER_TAB_ISSUE);
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   return {
     state,

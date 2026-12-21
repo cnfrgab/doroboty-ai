@@ -28,6 +28,10 @@ Open http://127.0.0.1:3001. No environment file, account, database or additional
 
 Select Anna or Marek as a candidate, Karolina or Tomasz as an employer, or the instructor. Publish a job, apply, switch person and record the employer decision. Changes survive reload in this browser; settings provide export, import and reset. AI and scores simulate prepared scenarios. Use example CVs only.
 
+### E9 prototype: project fields and recruiter rating
+
+Branch `prototyp-e9` adds four optional project fields to the application form, a recruiter scorecard (1–5 per field) on the candidate record and a comparison of 2–3 candidates. To try it: enter as Anna and apply to "AI Product Manager"; then enter as Karolina, open Kandydaci, tick "Porównaj" for 2–3 people and choose "Porównaj wybranych". The 7 extra applicants are synthetic (`src/features/prototype/data/e9-synthetic.json`). If this browser already had a saved scenario, reset it in Settings to load them. Intent and acceptance criteria: [docs/tasks/e9-prototyp.md](docs/tasks/e9-prototyp.md); screen mockups: docs/tasks/e9-makiety.html.
+
 ## Build and verify
 
 ```sh

@@ -251,6 +251,61 @@ test("storage denial keeps the app usable and offers export", async ({ page }) =
   await page.goto("/#/app/profil");
   await expect(page.getByLabel("Imię i nazwisko")).toHaveValue("Anna Kowalska");
 });
+test("a save from another tab stops this tab from overwriting it until reload", async ({
+  page,
+  context,
+}) => {
+  await choose(page, "Anna Kowalska");
+  const other = await context.newPage();
+  await choose(other, "Marek Nowak");
+  await expect(page.getByRole("status")).toContainText("zmieniono w innej karcie");
+  await expect(page.getByRole("link", { name: "Ustawienia danych" })).toBeVisible();
+  await choose(page, "Karolina Wiśniewska");
+  const saved = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).activePersonId,
+    STORAGE_KEY,
+  );
+  expect(saved).toBe("candidate-marek");
+  await page.reload();
+  await expect(page.getByText("zmieniono w innej karcie")).toHaveCount(0);
+  await choose(page, "Karolina Wiśniewska");
+  expect(
+    await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)!).activePersonId,
+      STORAGE_KEY,
+    ),
+  ).not.toBe("candidate-marek");
+  await other.close();
+});
+test("unexpected render error shows recovery and keeps the raw save downloadable", async ({
+  page,
+}) => {
+  const saved = '{"version":999,"note":"kopia"}';
+  await page.addInitScript(
+    ([key, raw]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, raw);
+      // `format` is an accessor; a throwing getter makes every date render fail.
+      Object.defineProperty(Intl.DateTimeFormat.prototype, "format", {
+        get() {
+          throw new Error("Simulated render failure");
+        },
+      });
+    },
+    [STORAGE_KEY, saved],
+  );
+  await page.goto("/#/oferty");
+  const heading = page.getByRole("heading", { level: 1, name: "Coś poszło nie tak" });
+  await expect(heading).toBeVisible();
+  await expect(heading).toBeFocused();
+  await expect(page.getByRole("button", { name: "Odśwież stronę" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wróć na stronę główną" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Pobierz kopię danych" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("doroboty-kopia-awaryjna.json");
+  expect(await readFile(await file.path(), "utf8")).toBe(saved);
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(saved);
+});
 test("map, hash deep links and unknown records work without external requests", async ({
   page,
 }) => {
@@ -370,7 +425,12 @@ for (const width of [1440, 375]) {
     const form = page.locator("main form");
     const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
     await expect(answer).toHaveValue(draft.answer);
-    await expect(form.getByRole("textbox")).toHaveCount(1);
+    // E9: every draft, including a legacy one, shows the answer plus four optional, empty project fields.
+    const project = form.getByRole("region", { name: "Twój projekt", exact: true });
+    await expect(project.getByRole("textbox")).toHaveCount(4);
+    for (const field of await project.getByRole("textbox").all())
+      await expect(field).toHaveValue("");
+    await expect(form.getByRole("textbox")).toHaveCount(5);
     await expect(page.getByLabel("Twoje notatki do aplikacji (opcjonalnie)")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
@@ -389,6 +449,11 @@ for (const width of [1440, 375]) {
       ),
     ).toBe(true);
     await answer.focus();
+    // E9: the four project fields follow the answer in keyboard order.
+    for (const field of await project.getByRole("textbox").all()) {
+      await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -397,9 +462,9 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
     const editedAnswer = "Moja poprawiona odpowiedź opisuje doświadczenie potrzebne w tej roli.";
     await answer.fill(editedAnswer);
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    // Answer → four project fields → consent → send → save draft.
+    for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
     expect(
@@ -407,7 +472,11 @@ for (const width of [1440, 375]) {
         (key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1),
         STORAGE_KEY,
       ),
-    ).toEqual({ ...draft, answer: editedAnswer });
+    ).toEqual({
+      ...draft,
+      answer: editedAnswer,
+      projectFields: { project: "", contribution: "", change: "", extra: "" },
+    });
     await page.reload();
     await expect(answer).toHaveValue(editedAnswer);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -418,7 +487,8 @@ for (const width of [1440, 375]) {
       fullPage: true,
     });
     await answer.focus();
-    await page.keyboard.press("Tab");
+    for (let step = 0; step < 5; step++) await page.keyboard.press("Tab");
+    await expect(page.getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
@@ -687,6 +757,15 @@ test("homepage surfaces and marketplace action type roles match the shared refer
 test("process sheet keeps notes across keyboard tabs and saves stage history with focus", async ({
   page,
 }) => {
+  // Legacy record without E9 project fields keeps the original stage flow.
+  const legacy = initialState();
+  delete legacy.applications[0].projectFields;
+  await page.goto("/");
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), {
+    key: STORAGE_KEY,
+    raw: JSON.stringify(legacy),
+  });
+  await page.reload();
   await choose(page, "Karolina Wiśniewska");
   await page.goto("/#/app/kandydaci/application-example");
   const note = page.getByLabel("Notatka rekrutacyjna (widoczna pracodawcy)");
@@ -935,7 +1014,14 @@ test("candidate record shares snapshot tabs while excluding employer notes and m
     /^\.?\/cv\/marek-nowak-cv-v1\.pdf#view=FitH$/,
   );
   await expect(page.locator("main")).not.toContainText(record.events[1].note);
+  // E9: "Projekt" is intentionally the first tab when the snapshot has project fields.
   await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Projekt", exact: true })).toBeFocused();
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
+    "Twój projekt",
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Odpowiedź", exact: true })).toBeFocused();
   await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
     record.answer,
   );
@@ -994,4 +1080,151 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
     record.answer,
   );
+});
+
+test("E9: project fields flow from the form to comparison, rating and decision", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  await expect(
+    page.getByText("Rekruter zobaczy te odpowiedzi obok innych kandydatów.", { exact: false }),
+  ).toBeVisible();
+  const project = page.getByLabel("1. O jakim projekcie chcesz opowiedzieć?");
+  await project.fill("Chatbot do obsługi zwrotów dla sklepu z elektroniką, 5 miesięcy.");
+  await expect(page.getByText("64/300 znaków", { exact: true })).toBeVisible();
+  await page.getByLabel("4. Chcesz coś dodać?").fill("x".repeat(320));
+  await expect(page.getByLabel("4. Chcesz coś dodać?")).toHaveValue("x".repeat(300));
+  await page.getByLabel("4. Chcesz coś dodać?").fill("");
+  await page
+    .getByLabel("Dlaczego pasujesz do tej roli?")
+    .fill("Prowadzę produkty z AI w obsłudze klienta od trzech lat.");
+  await page.getByRole("checkbox", { name: "Zatwierdzam treść i przesłanie aplikacji" }).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+
+  await choose(page, "Karolina Wiśniewska");
+  await page.goto("/#/app/kandydaci");
+  const compare = page.getByRole("button", { name: "Porównaj wybranych" });
+  await page.getByRole("checkbox", { name: "Porównaj: Anna Kowalska" }).check();
+  await expect(compare).toBeDisabled();
+  for (const name of ["Julia Zając", "Piotr Kamiński"])
+    await page.getByRole("checkbox", { name: `Porównaj: ${name}` }).check();
+  await expect(page.getByRole("checkbox", { name: "Porównaj: Marek Nowak" })).toBeDisabled();
+  await compare.click();
+
+  await expect(page.getByRole("heading", { name: "Porównanie kandydatów" })).toBeVisible();
+  const strip = page.getByRole("list", { name: "Porównywani kandydaci" });
+  await expect(strip.getByText("Match Score: 88%", { exact: true })).toBeVisible();
+  await expect(strip.getByText("Moje oceny: 0/15", { exact: true })).toHaveCount(3);
+  await page.getByRole("tab", { name: "3. Co się zmieniło" }).click();
+  const answers = page.getByRole("list", { name: "Odpowiedzi na pytanie 3" });
+  await expect(answers.getByText("brak", { exact: true })).toBeVisible();
+  const piotr = (field: number) =>
+    page.getByRole("group", { name: `Ocena pola ${field}: Piotr Kamiński` });
+  await piotr(3).getByRole("button", { name: /^5 — / }).click();
+  await expect(piotr(3).getByRole("button", { name: /^5 — / })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  for (const [tab, field, value] of [
+    ["1. Projekt", 1, 4],
+    ["2. Twój wkład", 2, 5],
+    ["4. Uzupełnienie", 4, 5],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await piotr(field)
+      .getByRole("button", { name: new RegExp(`^${value} — `) })
+      .click();
+  }
+  await expect(strip.getByText("Moje oceny: 14/15 (19/20)", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zapytaj/ })).toHaveCount(0);
+
+  const decisions = page.getByRole("list").filter({ has: page.getByText("O co zapytam") });
+  const panel = decisions.getByRole("listitem").filter({ hasText: "Piotr Kamiński" });
+  await panel.getByLabel("O co zapytam na rozmowie").fill("Kto zdecydował o wycofaniu?");
+  await panel.getByRole("checkbox", { name: "Suma moich ocen" }).check();
+  await panel.getByRole("checkbox", { name: "Inny powód" }).check();
+  await panel.getByLabel("Inny powód — własny wpis").fill("Opis porażki z liczbami");
+  await panel.getByRole("button", { name: "Zaproś", exact: true }).click();
+  await expect(panel.getByText("Zaproszono na rozmowę", { exact: true })).toBeVisible();
+  const julia = decisions.getByRole("listitem").filter({ hasText: "Julia Zając" });
+  await julia.getByRole("button", { name: "Odłóż", exact: true }).click();
+  await expect(julia.getByText("Odłożono", { exact: true })).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).include(".compare-page").analyze();
+  expect(accessibility.violations).toEqual([]);
+
+  await page.reload();
+  await page.goto("/#/app/kandydaci/e9-application-piotr");
+  await expect(page.locator(".record-stage")).toHaveText("Zaproszenie na rozmowę");
+  await expect(page.getByRole("tab", { name: "Projekt", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const card = page.getByRole("region", { name: "Karta oceny" });
+  await expect(card.getByText("Moje oceny: 14/15 (19/20)", { exact: true })).toBeVisible();
+  await expect(card.getByLabel("O co zapytam na rozmowie")).toHaveValue(
+    "Kto zdecydował o wycofaniu?",
+  );
+  await expect(page.getByRole("button", { name: "Pierwsza rozmowa odbyta" })).toBeVisible();
+  const stored = await page.evaluate(
+    (key) =>
+      JSON.parse(localStorage.getItem(key)!).applications.find(
+        (a: { id: string }) => a.id === "e9-application-piotr",
+      ).review,
+    STORAGE_KEY,
+  );
+  expect(stored).toMatchObject({
+    decision: "invite",
+    basis: ["rating_sum", "other"],
+    basisOther: "Opis porażki z liczbami",
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/#/app/kandydaci/porownanie?ids=application-example,e9-application-zofia");
+  await expect(page.getByRole("heading", { name: "Porównanie kandydatów" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("E9: compare bar stays clear of the hosting badge at desktop and mobile widths", async ({
+  page,
+}) => {
+  await choose(page, "Karolina Wiśniewska");
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/#/app/kandydaci");
+    for (const name of ["Marek Nowak", "Julia Zając"])
+      await page.getByRole("checkbox", { name: `Porównaj: ${name}` }).check();
+    const bar = page.getByRole("region", { name: "Porównanie kandydatów" });
+    await expect(bar).toHaveCSS("bottom", "16px");
+    // Same geometry as the badge Netlify's free plan injects on public pages.
+    await page.evaluate(() => {
+      const badge = document.createElement("iframe");
+      badge.title = "Powered by Netlify";
+      badge.style.cssText =
+        "position:fixed;right:0;bottom:0;width:197px;height:64px;border:0;z-index:2147483645";
+      document.body.append(badge);
+    });
+    await expect(bar).toHaveCSS("bottom", "88px");
+    const compare = page.getByRole("button", { name: "Porównaj wybranych" });
+    const hit = await compare.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      // Probe along the vertical middle, inside the pill's rounded ends.
+      const y = box.top + box.height / 2;
+      return [box.left + box.height / 2, box.left + box.width / 2, box.right - box.height / 2]
+        .map((x) => [x, y])
+        .every(([x, y]) => button.contains(document.elementFromPoint(x, y)));
+    });
+    expect(hit, `button uncovered at ${width}px`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await compare.click();
+    await expect(page.getByRole("heading", { name: "Porównanie kandydatów" })).toBeVisible();
+    await page.evaluate(() =>
+      document.querySelector('iframe[title="Powered by Netlify"]')?.remove(),
+    );
+  }
 });
