@@ -14,6 +14,8 @@ if (posthogToken) {
   posthog.init(posthogToken, {
     api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
     defaults: "2026-08-30",
+    // HashRouter keeps window.location.pathname at "/", so count route changes by hash too.
+    capture_pageview: { path: true, hash: true },
     logs: {
       serviceName: "doroboty-ai-web",
       environment: import.meta.env.MODE,
