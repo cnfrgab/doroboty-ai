@@ -23,13 +23,35 @@ Karolina and Tomasz see their respective companies in the interface; this is rol
 
 ## Save, share and recover
 
-Changes survive reload in this browser. Settings can export a JSON file, import a scenario or reset to fixtures. Import/reset asks before replacing state. If a save is incompatible, download the original before resetting. Storage failure is shown explicitly; export before closing the tab. Use one editing tab at a time.
+Changes survive reload in this browser. Settings can export a JSON file, import a scenario or reset to fixtures. Import/reset asks before replacing state. If a save is incompatible, download the original before resetting. Storage failure is shown explicitly; export before closing the tab. Use one editing tab at a time. If another tab saves changes, the current tab stops saving and asks you to reload or export.
 
 A URL shares the interface, not your local changes. To transfer a scenario, share the exported file and import it in the other browser. Exports include all personas, applications and notes; never enter real personal data.
 
 ## Static build
 
 Run npm run build. Serve dist/ through any static HTTP host. No provider account is needed for local development. Do not open index.html via file://; ES modules need HTTP. Hash links work without route rewrite configuration.
+
+## Publish on a public address
+
+Publish only the static output: run `npm run build` from a known commit and deploy the contents of `dist/` to a static host (for example Netlify). Never expose `npm run dev`, `npm start` or `vite preview` on a public address: these are local development servers, not production web servers. The site stores data only in each visitor's browser; keep all data fictional.
+
+Right after each publication, check the public address in a private browser window (about 5 minutes):
+
+1. The address opens over https without browser warnings.
+2. The home page and the offer list load, including company logos.
+3. A copied deep link (for example an offer under `/#/oferty/...`) opened in a new tab shows the same page.
+4. As Anna Kowalska, save a draft and submit an application to "AI Product Manager".
+5. As Karolina Wiśniewska, open the candidate, record a decision and (on the E9 branch) compare 2–3 candidates.
+6. Reload: the scenario is still there.
+7. Settings → export downloads a JSON file.
+8. The browser console (F12) shows no errors and the Network tab shows no requests to other hosts.
+9. A narrow window or a phone shows readable pages without horizontal scrolling.
+
+If a check fails, restore the previous deployment in the hosting panel (for example Netlify → Deploys → previous deploy → Publish deploy) and report the failed step to the project owner in the AIPH3 course chat. As a fallback, participants can run the prototype locally with `npm run dev` and import their exported scenario.
+
+## Report a problem
+
+If the published prototype does not open or a flow fails during the course, write in the AIPH3 course chat: the address, what you did, what you saw, and your browser. The project owner responds there. Do not paste exported scenario files or personal data into the chat.
 
 ## Verification
 

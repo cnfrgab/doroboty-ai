@@ -251,6 +251,61 @@ test("storage denial keeps the app usable and offers export", async ({ page }) =
   await page.goto("/#/app/profil");
   await expect(page.getByLabel("Imię i nazwisko")).toHaveValue("Anna Kowalska");
 });
+test("a save from another tab stops this tab from overwriting it until reload", async ({
+  page,
+  context,
+}) => {
+  await choose(page, "Anna Kowalska");
+  const other = await context.newPage();
+  await choose(other, "Marek Nowak");
+  await expect(page.getByRole("status")).toContainText("zmieniono w innej karcie");
+  await expect(page.getByRole("link", { name: "Ustawienia danych" })).toBeVisible();
+  await choose(page, "Karolina Wiśniewska");
+  const saved = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).activePersonId,
+    STORAGE_KEY,
+  );
+  expect(saved).toBe("candidate-marek");
+  await page.reload();
+  await expect(page.getByText("zmieniono w innej karcie")).toHaveCount(0);
+  await choose(page, "Karolina Wiśniewska");
+  expect(
+    await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)!).activePersonId,
+      STORAGE_KEY,
+    ),
+  ).not.toBe("candidate-marek");
+  await other.close();
+});
+test("unexpected render error shows recovery and keeps the raw save downloadable", async ({
+  page,
+}) => {
+  const saved = '{"version":999,"note":"kopia"}';
+  await page.addInitScript(
+    ([key, raw]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, raw);
+      // `format` is an accessor; a throwing getter makes every date render fail.
+      Object.defineProperty(Intl.DateTimeFormat.prototype, "format", {
+        get() {
+          throw new Error("Simulated render failure");
+        },
+      });
+    },
+    [STORAGE_KEY, saved],
+  );
+  await page.goto("/#/oferty");
+  const heading = page.getByRole("heading", { level: 1, name: "Coś poszło nie tak" });
+  await expect(heading).toBeVisible();
+  await expect(heading).toBeFocused();
+  await expect(page.getByRole("button", { name: "Odśwież stronę" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Wróć na stronę główną" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Pobierz kopię danych" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("doroboty-kopia-awaryjna.json");
+  expect(await readFile(await file.path(), "utf8")).toBe(saved);
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(saved);
+});
 test("map, hash deep links and unknown records work without external requests", async ({
   page,
 }) => {
@@ -370,7 +425,12 @@ for (const width of [1440, 375]) {
     const form = page.locator("main form");
     const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
     await expect(answer).toHaveValue(draft.answer);
-    await expect(form.getByRole("textbox")).toHaveCount(1);
+    // E9: every draft, including a legacy one, shows the answer plus four optional, empty project fields.
+    const project = form.getByRole("region", { name: "Twój projekt", exact: true });
+    await expect(project.getByRole("textbox")).toHaveCount(4);
+    for (const field of await project.getByRole("textbox").all())
+      await expect(field).toHaveValue("");
+    await expect(form.getByRole("textbox")).toHaveCount(5);
     await expect(page.getByLabel("Twoje notatki do aplikacji (opcjonalnie)")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
@@ -389,6 +449,11 @@ for (const width of [1440, 375]) {
       ),
     ).toBe(true);
     await answer.focus();
+    // E9: the four project fields follow the answer in keyboard order.
+    for (const field of await project.getByRole("textbox").all()) {
+      await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Tab");
@@ -397,9 +462,9 @@ for (const width of [1440, 375]) {
     await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
     const editedAnswer = "Moja poprawiona odpowiedź opisuje doświadczenie potrzebne w tej roli.";
     await answer.fill(editedAnswer);
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    // Answer → four project fields → consent → send → save draft.
+    for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
     expect(
@@ -407,7 +472,11 @@ for (const width of [1440, 375]) {
         (key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1),
         STORAGE_KEY,
       ),
-    ).toEqual({ ...draft, answer: editedAnswer });
+    ).toEqual({
+      ...draft,
+      answer: editedAnswer,
+      projectFields: { project: "", contribution: "", change: "", extra: "" },
+    });
     await page.reload();
     await expect(answer).toHaveValue(editedAnswer);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -418,7 +487,8 @@ for (const width of [1440, 375]) {
       fullPage: true,
     });
     await answer.focus();
-    await page.keyboard.press("Tab");
+    for (let step = 0; step < 5; step++) await page.keyboard.press("Tab");
+    await expect(page.getByRole("checkbox")).toBeFocused();
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
@@ -944,7 +1014,14 @@ test("candidate record shares snapshot tabs while excluding employer notes and m
     /^\.?\/cv\/marek-nowak-cv-v1\.pdf#view=FitH$/,
   );
   await expect(page.locator("main")).not.toContainText(record.events[1].note);
+  // E9: "Projekt" is intentionally the first tab when the snapshot has project fields.
   await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { name: "Projekt", exact: true })).toBeFocused();
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
+    "Twój projekt",
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Odpowiedź", exact: true })).toBeFocused();
   await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
     record.answer,
   );
