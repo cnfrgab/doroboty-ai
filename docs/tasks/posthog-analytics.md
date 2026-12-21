@@ -23,3 +23,9 @@ Acceptance:
 ## Validation
 
 `./scripts/verify` stopped at the design-kit example check because this machine has Node 26 and that check requires Node 24; the kit is unchanged and its 67-file integrity check passed. The remaining gate steps passed individually: prettier, lint, types, 34 unit tests (7 files), packet (120 journeys), build and 38 Chromium journeys. CI on the PR runs the full gate under Node 24. The private-route class is covered by unit tests; it was not checked against a live PostHog session. Event delivery (Pageview and Autocapture in Activity → Live) must be checked on the production URL after the Netlify variables are set; local checks do not prove it.
+
+## Follow-up: hash URLs
+
+Production check after merging PR #2: Pageview and Autocapture arrived in Activity → Live, but every event showed `https://doroboty-ai-rg.netlify.app/` and route changes produced no new Pageview. The deployed bundle did contain `capture_pageview: { path: true, hash: true }`. Cause: `defaults: "2026-08-30"` implies `disable_capture_url_hashes: true` (posthog-js 1.467.3, from defaults 2026-06-25), which strips the hash from `$current_url` and turns off hash pageview tracking. Fix: `disable_capture_url_hashes: false` in `src/main.tsx`. Hash routes contain route names, synthetic record ids and job-search parameters, no auth tokens.
+
+Lesson: check the effective SDK config produced by `defaults`, not only the options set explicitly.
