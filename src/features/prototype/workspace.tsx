@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { CheckCircle2, FileText } from "lucide-react";
+import { usePostHog } from "@posthog/react";
+import { posthogLog } from "@/lib/posthog-logger";
 import { ConfettiBurst, type ConfettiOrigin } from "@/components/confetti-burst";
 import { BackLink } from "@/components/back-link";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -237,6 +239,7 @@ export function SavedPage() {
 export function ApplyPage() {
   const { slug } = useParams();
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const navigate = useNavigate();
   const job = publishedJobs(state).find((x) => x.slug === slug);
@@ -303,6 +306,11 @@ export function ApplyPage() {
       })
     ) {
       submittedOnce.current = true;
+      posthog?.capture("application_submitted", {
+        job_id: job!.id,
+        has_project_fields: filled,
+      });
+      posthogLog.info("application submitted", { job_id: job!.id, has_project_fields: filled });
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const rect = sendButton.current?.getBoundingClientRect();
@@ -417,8 +425,10 @@ export function ApplyPage() {
                 onClick={() => {
                   if (
                     run({ type: "draft", jobId: job.id, notes, generated, answer, projectFields })
-                  )
+                  ) {
+                    posthog?.capture("application_draft_saved", { job_id: job.id });
                     setMessage("Szkic został zapisany.");
+                  }
                 }}
               >
                 Zapisz szkic

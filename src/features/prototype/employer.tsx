@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { usePostHog } from "@posthog/react";
+import { posthogLog } from "@/lib/posthog-logger";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,6 +70,7 @@ export function EmployerJobs() {
 export function EmployerJobEditor() {
   const { id } = useParams();
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const navigate = useNavigate();
   const existing = state.jobs.find((x) => x.id === id && x.companyId === person.companyId);
@@ -128,12 +131,17 @@ export function EmployerJobEditor() {
         parsed.data.salaryMax !== undefined &&
         parsed.data.salaryMin > parsed.data.salaryMax)
     ) {
+      posthogLog.warn("job form validation failed", { is_edit: Boolean(existing) });
       setError(
         "Sprawdź formularz: tytuł, lokalizacja, podsumowanie (min. 10 znaków), opis (min. 30 znaków) i widełki wynagrodzenia.",
       );
       return;
     }
-    if (run({ type: "publish", job: parsed.data })) navigate("/app/oferty");
+    if (run({ type: "publish", job: parsed.data })) {
+      posthog?.capture("job_published", { job_id: parsed.data.id, is_edit: Boolean(existing) });
+      posthogLog.info("job published", { job_id: parsed.data.id, is_edit: Boolean(existing) });
+      navigate("/app/oferty");
+    }
   }
   return (
     <>

@@ -14,6 +14,7 @@ import {
   Settings,
   LayoutDashboard,
 } from "lucide-react";
+import { usePostHog } from "@posthog/react";
 import { BrandMark } from "@/features/public/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { currentPerson } from "./model";
@@ -69,6 +70,25 @@ const employerNav = [
 export function Shell() {
   const { state, issue, error, clearError } = usePrototype();
   const person = currentPerson(state);
+  const posthog = usePostHog();
+  const identifiedId = useRef<string | null>(null);
+  const personId = person?.id ?? null;
+  const personName = person?.name;
+  const personRole = person?.role;
+  // Keep PostHog identity in sync with the active persona (also restores it after a page reload).
+  useEffect(() => {
+    if (!posthog) return;
+    if (personId) {
+      if (identifiedId.current && identifiedId.current !== personId) posthog.reset();
+      if (identifiedId.current !== personId) {
+        posthog.identify(personId, { name: personName, role: personRole });
+        identifiedId.current = personId;
+      }
+    } else if (identifiedId.current) {
+      posthog.reset();
+      identifiedId.current = null;
+    }
+  }, [posthog, personId, personName, personRole]);
   const { pathname } = useLocation();
   const workspace = pathname.startsWith("/app") && person;
   const [menuAt, setMenuAt] = useState<string | null>(null);

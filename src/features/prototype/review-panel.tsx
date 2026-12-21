@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { usePostHog } from "@posthog/react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormSelect } from "@/components/ui/form-select";
@@ -208,6 +209,7 @@ export function DecisionPanel({
   title?: string;
 }) {
   const { run } = usePrototype();
+  const posthog = usePostHog();
   const review = reviewOf(application);
   const [note, setNote] = useState(review.note);
   const [basisOther, setBasisOther] = useState(review.basisOther);
@@ -293,10 +295,15 @@ export function DecisionPanel({
                     note,
                     basisOther,
                   })
-                )
+                ) {
+                  posthog?.capture("application_decision_made", {
+                    application_id: application.id,
+                    decision,
+                  });
                   setAnnouncement(
                     `${application.candidateName}: ${decisionResultLabels[decision]}.`,
                   );
+                }
               }}
             >
               {decisionLabels[decision]}
