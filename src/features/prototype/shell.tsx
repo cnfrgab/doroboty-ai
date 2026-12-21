@@ -14,8 +14,10 @@ import {
   Settings,
   LayoutDashboard,
 } from "lucide-react";
+import { usePostHog } from "@posthog/react";
 import { BrandMark } from "@/features/public/brand-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { NO_CAPTURE_CLASS, isPrivateRoute } from "./analytics";
 import { currentPerson } from "./model";
 import { usePrototype } from "./store";
 import { cn } from "@/lib/utils";
@@ -69,6 +71,25 @@ const employerNav = [
 export function Shell() {
   const { state, issue, error, clearError } = usePrototype();
   const person = currentPerson(state);
+  const posthog = usePostHog();
+  const identifiedId = useRef<string | null>(null);
+  const personId = person?.id ?? null;
+  const personRole = person?.role;
+  // Keep PostHog identity in sync with the active persona (also restores it after a page reload).
+  // Only the synthetic persona id and role are sent; names stay out of analytics.
+  useEffect(() => {
+    if (!posthog) return;
+    if (personId) {
+      if (identifiedId.current && identifiedId.current !== personId) posthog.reset();
+      if (identifiedId.current !== personId) {
+        posthog.identify(personId, { role: personRole });
+        identifiedId.current = personId;
+      }
+    } else if (identifiedId.current) {
+      posthog.reset();
+      identifiedId.current = null;
+    }
+  }, [posthog, personId, personRole]);
   const { pathname } = useLocation();
   const workspace = pathname.startsWith("/app") && person;
   const [menuAt, setMenuAt] = useState<string | null>(null);
@@ -105,7 +126,10 @@ export function Shell() {
           {error}
         </p>
       )}
-      <div key={`${state.activePersonId}:${pathname}`}>
+      <div
+        key={`${state.activePersonId}:${pathname}`}
+        className={cn(isPrivateRoute(pathname) && NO_CAPTURE_CLASS)}
+      >
         <Outlet />
       </div>
     </>

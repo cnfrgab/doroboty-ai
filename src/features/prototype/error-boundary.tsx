@@ -1,4 +1,5 @@
-import { Component, useEffect, useRef, type ReactNode } from "react";
+import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
+import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { STORAGE_KEY } from "./storage";
 
@@ -66,6 +67,12 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  // This boundary sits inside PostHogErrorBoundary and swallows render errors, so report them here.
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    if (posthog.__loaded) {
+      posthog.captureException(error, { componentStack: info.componentStack });
+    }
   }
   render() {
     return this.state.failed ? <ErrorFallback /> : this.props.children;
