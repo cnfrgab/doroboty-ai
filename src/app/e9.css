@@ -305,6 +305,11 @@
   display: flex;
   gap: 10px;
 }
+/* Netlify's free plan injects a fixed 64px "Powered by Netlify" badge in the
+   bottom-right corner; keep the sticky compare actions above it. */
+body:has(iframe[title="Powered by Netlify"]) .compare-bar {
+  bottom: 88px;
+}
 
 /* Comparison, variant B */
 .compare-page .page-heading {

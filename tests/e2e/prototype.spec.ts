@@ -1187,3 +1187,44 @@ test("E9: project fields flow from the form to comparison, rating and decision",
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("E9: compare bar stays clear of the hosting badge at desktop and mobile widths", async ({
+  page,
+}) => {
+  await choose(page, "Karolina Wiśniewska");
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/#/app/kandydaci");
+    for (const name of ["Marek Nowak", "Julia Zając"])
+      await page.getByRole("checkbox", { name: `Porównaj: ${name}` }).check();
+    const bar = page.getByRole("region", { name: "Porównanie kandydatów" });
+    await expect(bar).toHaveCSS("bottom", "16px");
+    // Same geometry as the badge Netlify's free plan injects on public pages.
+    await page.evaluate(() => {
+      const badge = document.createElement("iframe");
+      badge.title = "Powered by Netlify";
+      badge.style.cssText =
+        "position:fixed;right:0;bottom:0;width:197px;height:64px;border:0;z-index:2147483645";
+      document.body.append(badge);
+    });
+    await expect(bar).toHaveCSS("bottom", "88px");
+    const compare = page.getByRole("button", { name: "Porównaj wybranych" });
+    const hit = await compare.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      // Probe along the vertical middle, inside the pill's rounded ends.
+      const y = box.top + box.height / 2;
+      return [box.left + box.height / 2, box.left + box.width / 2, box.right - box.height / 2]
+        .map((x) => [x, y])
+        .every(([x, y]) => button.contains(document.elementFromPoint(x, y)));
+    });
+    expect(hit, `button uncovered at ${width}px`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await compare.click();
+    await expect(page.getByRole("heading", { name: "Porównanie kandydatów" })).toBeVisible();
+    await page.evaluate(() =>
+      document.querySelector('iframe[title="Powered by Netlify"]')?.remove(),
+    );
+  }
+});
