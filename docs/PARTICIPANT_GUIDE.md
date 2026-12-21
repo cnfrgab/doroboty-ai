@@ -47,7 +47,15 @@ Right after each publication, check the public address in a private browser wind
 8. The browser console (F12) shows no errors and the Network tab shows no requests to other hosts.
 9. A narrow window or a phone shows readable pages without horizontal scrolling.
 
-If a check fails, restore the previous deployment in the hosting panel (for example Netlify → Deploys → previous deploy → Publish deploy) and report the failed step to the project owner in the AIPH3 course chat. As a fallback, participants can run the prototype locally with `npm run dev` and import their exported scenario.
+If a check fails, restore the previous deployment in the hosting panel (Netlify: Versions or Deploys → previous production deploy → Publish deploy; this switches in about a minute without a new build) and report the failed step to the project owner in the AIPH3 course chat. As a fallback, participants can run the prototype locally with `npm run dev` and import their exported scenario.
+
+### Hosting credits (Netlify free plan)
+
+The free plan has a hard monthly credit limit (300 credits). When it is used up, Netlify pauses every site of the team and visitors see "Site not available" until the next billing period. Traffic for a small course costs little (about 20 credits per GB); each production deploy costs 15 credits, while deploy previews of pull requests are free.
+
+- Do not push to the production branch during the course; test changes in a pull request preview and publish before or after the sessions.
+- Before the course, check the remaining credits and keep at least 60 in reserve.
+- To roll back, publish an existing earlier production deploy instead of starting a new build or "Redeploy".
 
 ## Report a problem
 
